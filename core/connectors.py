@@ -28,7 +28,7 @@ def fetch(source: dict) -> tuple[pd.DataFrame, str]:
         if not url.startswith("https://"):
             raise ValueError("Remote sources require an explicitly configured HTTPS endpoint")
         response = httpx.get(url, timeout=5, follow_redirects=False,
-                             headers={"User-Agent": "RASED/1.0 (aggregate data sync)"})
+                             headers={"User-Agent": "NabdAjman/1.0 (aggregate data sync)"})
         response.raise_for_status()
         raw, fmt = response.content, source.get("format", "json")
     else:

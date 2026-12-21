@@ -29,7 +29,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "cache" / "context"
-UA = {"User-Agent": "Mozilla/5.0 (compatible; RASED-hackathon-prototype/0.1)"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; NabdAjman/1.0)"}
 TIMEOUT = 5
 NEWS_TTL = 3 * 3600      # refetch headlines after 3 hours
 MACRO_TTL = 7 * 24 * 3600
@@ -38,7 +38,7 @@ MACRO_TTL = 7 * 24 * 3600
 _BLOCK = re.compile(r"\b(war|attack|missile|strike[sd]?|killed|military|army|troops|drone|bomb|"
                     r"iran|israel|houthi|gaza|hamas|hezbollah|sanction|protest|election)\b", re.I)
 
-# Sector -> search words. Keys match RASED activity / group names; unknown sectors use "business".
+# Sector -> search words. Keys match Nabd Ajman activity / group names; unknown sectors use "business".
 _SECTOR_WORDS = {
     "Retail shops": "retail OR mall OR shops",
     "Restaurants & cafes": "restaurants OR cafes OR food",

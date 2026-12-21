@@ -33,7 +33,7 @@ PAIRS = [  # (kind, dataset, english field, arabic field)
 def grouped(dataset: str, en: str, ar: str) -> pd.DataFrame:
     r = httpx.get(f"{BASE}/{dataset}/exports/csv", timeout=120,
                   params={"select": f"{en},{ar},count(*) as n", "group_by": f"{en},{ar}", "delimiter": ","},
-                  headers={"User-Agent": "RASED/1.0 (aggregate build)"})
+                  headers={"User-Agent": "NabdAjman/1.0 (aggregate build)"})
     r.raise_for_status()
     d = pd.read_csv(io.StringIO(r.content.decode("utf-8-sig"))).dropna()
     return d.rename(columns={en: "en", ar: "ar"})

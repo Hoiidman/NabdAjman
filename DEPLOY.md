@@ -1,4 +1,4 @@
-# Deploying RASED online (Streamlit Community Cloud)
+# Deploying Nabd Ajman online (Streamlit Community Cloud)
 
 A backup copy of the dashboard at a public link. The laptop stays the main demo.
 
@@ -41,7 +41,7 @@ there is nothing to apply for. Relevant datasets: `license-in-ajman-area` and `l
 counts match the kit's DED figures exactly. The register has a gap from April to December 2024, and
 its activity dataset stops at March 2024.
 
-Only aggregated counts are stored or shown in RASED, never trade names or licence numbers. The app asks the
+Only aggregated counts are stored or shown in Nabd Ajman, never trade names or licence numbers. The app asks the
 API for grouped counts only (e.g. `group_by=date_format(startdate, 'yyyy-MM')`). The one exception is the
 offline script `scripts/build_competitors.py`: activity and area sit in two datasets, so it links them by
 licence number in memory and writes only counts per activity and area (under 5 removed) to

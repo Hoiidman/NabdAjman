@@ -317,7 +317,7 @@ _SYNC_ALERT = {
     "what_happened": "Retail shop registrations fell 24% on last year in October, after the latest DED data update.",
     "expected": "-5% to +10% YoY", "actual": "-24% YoY", "severity": "medium", "rule": "unusual_change",
     "possible_factors": [
-        {"text": "Shoppers moving online (IT & e-commerce registrations are up 34%)", "source": "RASED data", "date": "2026-10"},
+        {"text": "Shoppers moving online (IT & e-commerce registrations are up 34%)", "source": "Nabd Ajman data", "date": "2026-10"},
         {"text": "Regional disruption since Mar 2026 holding back consumer spending", "source": "events calendar", "date": "2026-03"}],
     "actions": ["Offer retail licence holders an e-commerce add-on at reduced fee",
                 "Check renewal intentions of retail shops due in the next 3 months"],

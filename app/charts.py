@@ -1,4 +1,4 @@
-"""Plotly chart helpers — every chart in RASED goes through here (UAE Design System palette)."""
+"""Plotly chart helpers — every chart in Nabd Ajman goes through here (UAE Design System palette)."""
 from __future__ import annotations
 
 import textwrap

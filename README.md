@@ -1,8 +1,8 @@
-# RASED (راصد)
+# Nabd Ajman (نبض عجمان)
 
 *Sees the change before it happens · يرصد التغيير قبل حدوثه*
 
-Ajman economic early-warning and decision dashboard: a **Government portal** (early warnings, outlook, policy simulator, export/API) and an **Investor portal** (opportunities, watch-outs, AI business advisor). Ajman Business Hackathon 2026.
+Ajman's economic pulse: an early-warning and decision dashboard for Ajman DED, covering DED-licensed businesses outside the free zones. It has a **Government portal** (early warnings, outlook, policy simulator, export/API) and an **Investor portal** (opportunities, watch-outs, AI business advisor). Started at the Ajman Business Hackathon 2026 under the name RASED; the repository and the `RASED_*` settings keep that name.
 
 - Product overview for slides and context: [RASED_OVERVIEW.md](RASED_OVERVIEW.md)
 - Build plan, contract and agent protocol: [BUILD_PLAN.md](BUILD_PLAN.md)

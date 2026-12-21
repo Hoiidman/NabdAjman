@@ -1,4 +1,4 @@
-# RASED engine contract
+# Nabd Ajman engine contract
 
 ## 12. Interface contract (`CONTRACT.md`) — the only thing both agents must agree on
 

@@ -882,25 +882,25 @@ def impact(lang):
         rows = [
             ["معدل التجديد", "94.3% (2025)", "95.3% (2027)", "بيانات رخص الدائرة", "شهري"],
             ["منشآت محتفظ بها عبر إجراءات التجديد", "0", "+370 سنوياً", "بيانات رخص الدائرة", "شهري"],
-            ["الوقت من الإنذار إلى الإجراء", "أشهر (يدوي)", "أقل من 14 يوماً", "سجل تدقيق راصد", "شهري"],
+            ["الوقت من الإنذار إلى الإجراء", "أشهر (يدوي)", "أقل من 14 يوماً", "سجل تدقيق نبض عجمان", "شهري"],
             ["التسجيلات الجديدة مقابل السيناريو ب", "−28% (النصف الأول 2026)", "العودة إلى الاتجاه بنهاية 2027",
              "بيانات الدائرة المفتوحة", "شهري"],
-            ["خطأ التوقع مقابل الفعلي", "~10% سنوياً", "10% أو أقل، مع المتابعة", "اختبار راصد الرجعي", "شهري"],
-            ["استجابات الدائرة المقاسة الأثر", "0", "كل استجابة خلال 6 أشهر", "سجل الاستجابة في راصد", "شهري"],
-            ["قرارات تستخدم راصد", "0", "50% أو أكثر من مذكرات السياسات", "استبيان الدائرة", "ربع سنوي"],
-            ["جلسات مستشار المستثمر", "0", "1,000 لكل ربع", "استخدام راصد", "ربع سنوي"],
+            ["خطأ التوقع مقابل الفعلي", "~10% سنوياً", "10% أو أقل، مع المتابعة", "اختبار نبض عجمان الرجعي", "شهري"],
+            ["استجابات الدائرة المقاسة الأثر", "0", "كل استجابة خلال 6 أشهر", "سجل الاستجابة في نبض عجمان", "شهري"],
+            ["قرارات تستخدم نبض عجمان", "0", "50% أو أكثر من مذكرات السياسات", "استبيان الدائرة", "ربع سنوي"],
+            ["جلسات مستشار المستثمر", "0", "1,000 لكل ربع", "استخدام نبض عجمان", "ربع سنوي"],
         ]
         cols = ["المؤشر", "خط الأساس", "المستهدف", "مصدر البيانات", "التكرار"]
     else:
         rows = [
             ["Renewal rate", "94.3% (2025)", "95.3% (2027)", "DED licence data", "Monthly"],
             ["Businesses retained via renewal actions", "0", "+370 / year", "DED licence data", "Monthly"],
-            ["Alert-to-action time", "Months (manual)", "< 14 days", "RASED audit log", "Monthly"],
+            ["Alert-to-action time", "Months (manual)", "< 14 days", "Nabd Ajman audit log", "Monthly"],
             ["New registrations vs scenario B", "−28% (H1 2026)", "Back to trend by end-2027", "DED open data", "Monthly"],
-            ["Forecast error vs actuals", "~10% yearly", "≤ 10%, tracked", "RASED back-test", "Monthly"],
-            ["DED responses with a measured effect", "0", "Every response within 6 months", "RASED response ledger", "Monthly"],
-            ["Decisions using RASED", "0", "≥ 50% of DED policy memos", "DED survey", "Quarterly"],
-            ["Investor advisor sessions", "0", "1,000 / quarter", "RASED usage", "Quarterly"],
+            ["Forecast error vs actuals", "~10% yearly", "≤ 10%, tracked", "Nabd Ajman back-test", "Monthly"],
+            ["DED responses with a measured effect", "0", "Every response within 6 months", "Nabd Ajman response ledger", "Monthly"],
+            ["Decisions using Nabd Ajman", "0", "≥ 50% of DED policy memos", "DED survey", "Quarterly"],
+            ["Investor advisor sessions", "0", "1,000 / quarter", "Nabd Ajman usage", "Quarterly"],
         ]
         cols = ["KPI", "Baseline", "Target", "Data source", "Frequency"]
     st.dataframe(pd.DataFrame(rows, columns=cols), hide_index=True, width="stretch")

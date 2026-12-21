@@ -194,7 +194,7 @@ def _official_check(our_latest: str) -> dict:
     from datetime import datetime
     r = httpx.get("https://data.ajman.ae/api/explore/v2.1/catalog/datasets/license-in-ajman-area/records",
                   params={"select": "max(startdate) as latest"}, timeout=6,
-                  headers={"User-Agent": "RASED/1.0 (aggregate data check)"})
+                  headers={"User-Agent": "NabdAjman/1.0 (aggregate data check)"})
     r.raise_for_status()
     portal = str(r.json()["results"][0]["latest"])[:7]
     return {"portal_latest": portal, "ours": our_latest, "up_to_date": our_latest >= portal,

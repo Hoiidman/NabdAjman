@@ -99,7 +99,7 @@ div[data-testid="stMetricValue"] {{ color: {BLACK}; }}
   .st-key-topbar div[data-testid="stColumn"]:first-child {{ padding-bottom: 18px; }}
   .r-head {{ flex-wrap: wrap; align-items: baseline; gap: 0 12px; }}
   .r-portal {{ flex-basis: 100%; }}
-  .r-title {{ font-size: 22px; line-height: 28px; }}
+  .r-title {{ font-size: 19px; line-height: 26px; }}
   .r-tag {{ display: none; }}
   .r-fresh {{ font-size: 13px; line-height: 18px; }}
   .page-q {{ font-size: 20px; line-height: 28px; margin: 4px 0 12px 0; }}
@@ -136,7 +136,7 @@ def header(portal_label: str, tagline: str, rule: bool = True):
     """Title line. With rule=False it sits in the top bar's first column and ui.rule() draws the line under the bar."""
     cls = "r-head" if rule else "r-head r-head-bare"
     st.markdown(
-        f'<div class="{cls}"><div class="r-title">RASED<span class="r-ar">راصد</span>'
+        f'<div class="{cls}"><div class="r-title">Nabd Ajman<span class="r-ar">نبض عجمان</span>'
         f'<span class="r-tag">{escape(tagline)}</span></div>'
         f'<div class="r-portal">{escape(portal_label)}</div></div>', unsafe_allow_html=True)
 
@@ -182,7 +182,7 @@ def month_label(period: str, lang: str | None = None) -> str:
 
 
 def freshness_line(official: dict | None, catalog):
-    """One line under the top bar: is RASED's data as new as the official sources?"""
+    """One line under the top bar: is Nabd Ajman's data as new as the official sources?"""
     lang = cur_lang()
     try:
         last = catalog.set_index("id")["last_period"]
@@ -197,8 +197,8 @@ def freshness_line(official: dict | None, catalog):
     elif official:
         colour = GOLD_DARK
         newer = month_label(official["portal_latest"], lang)
-        text = (f"البوابة الرسمية لديها بيانات أحدث ({newer}) من راصد ({main}). شغّل المزامنة للتحديث." if lang == "ar" else
-                f"The official portal has newer DED data ({newer}) than RASED ({main}). Run Sync to update.")
+        text = (f"البوابة الرسمية لديها بيانات أحدث ({newer}) من نبض عجمان ({main}). شغّل المزامنة للتحديث." if lang == "ar" else
+                f"The official portal has newer DED data ({newer}) than Nabd Ajman ({main}). Run Sync to update.")
     else:
         colour = MUTED
         text = (f"أحدث بيانات الدائرة: {main}. تعذّر فحص البوابة الرسمية حالياً." if lang == "ar" else

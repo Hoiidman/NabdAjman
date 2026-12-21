@@ -24,7 +24,7 @@ def refresh_context(period: str, sector=None, include_news=False):
     path = data_dir() / "cache/context.json"
     cached = read_json(path, {"news": [], "macro": []})
     errors = []
-    headers = {"User-Agent": "RASED/1.0 (optional economic context)"}
+    headers = {"User-Agent": "NabdAjman/1.0 (optional economic context)"}
     for code, label in [("NY.GDP.MKTP.KD.ZG", "UAE GDP growth"), ("FP.CPI.TOTL.ZG", "UAE inflation")]:
         try:
             r = httpx.get(f"https://api.worldbank.org/v2/country/ARE/indicator/{code}",

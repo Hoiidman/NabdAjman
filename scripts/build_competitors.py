@@ -32,7 +32,7 @@ def norm(s) -> str:
 
 def export(dataset: str, fields: str) -> pd.DataFrame:
     r = httpx.get(f"{BASE}/{dataset}/exports/csv", params={"select": fields, "delimiter": ","}, timeout=120,
-                  headers={"User-Agent": "RASED/1.0 (aggregate build)"})
+                  headers={"User-Agent": "NabdAjman/1.0 (aggregate build)"})
     r.raise_for_status()
     return pd.read_csv(io.StringIO(r.content.decode("utf-8-sig")))
 

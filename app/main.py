@@ -1,4 +1,4 @@
-"""RASED Streamlit app — Government portal + Investor portal (owner: Agent B).
+"""Nabd Ajman Streamlit app — Government portal + Investor portal (owner: Agent B).
 
 Run:  streamlit run app/main.py        (mocks by default)
       RASED_USE_MOCKS=0 streamlit run app/main.py   (real engine, per-function mock fallback)
@@ -32,7 +32,7 @@ _load_env()
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="RASED | راصد", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Nabd Ajman | نبض عجمان", layout="wide", initial_sidebar_state="collapsed")
 
 import backend as be  # noqa: E402
 import ui  # noqa: E402

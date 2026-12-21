@@ -1,4 +1,4 @@
-"""RASED aggregate API. Set API_KEYS and ADMIN_API_KEYS before serving."""
+"""Nabd Ajman aggregate API. Set API_KEYS and ADMIN_API_KEYS before serving."""
 from __future__ import annotations
 
 import os
@@ -64,7 +64,7 @@ async def lifespan(app):
         scheduler.shutdown(wait=False)
 
 
-app = FastAPI(title="RASED aggregate API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Nabd Ajman aggregate API", version="1.0.0", lifespan=lifespan)
 origins = [v.strip() for v in os.getenv("CORS_ORIGINS", "http://localhost:8501").split(",") if v.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["X-API-Key", "Content-Type"])
 
