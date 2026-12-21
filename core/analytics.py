@@ -41,29 +41,21 @@ def get_kpis() -> dict:
     year, frame = full_years[-1]
     value = float(frame["value"].sum())
     prior = next((g for y, g in full_years if int(y) == int(year) - 1), None)
-    fz = get_series(["new_reg_fz"], start=year, end=year)
-    if len(fz) != 12 or fz["is_partial"].any():
-        raise DataUnavailable("Free Zone share requires 12 complete months")
     result["new_businesses"] = {"value": value, "period": year,
         "change_pct": float((value / prior["value"].sum() - 1) * 100) if prior is not None and prior["value"].sum() else None,
-        "fz_share_pct": float(fz["value"].sum() / value * 100) if value else 0,
         "source": "; ".join(sorted(frame["source"].unique()))}
-    # Organiser annual issuance totals are authoritative for the annual headline;
-    # the open-data monthly register has different coverage and must not replace them.
+    # The DED annual issuance total is authoritative for the annual headline;
+    # the open-data monthly register has different coverage and must not replace it.
     annual_rows = get_series(["new_licences_annual"])
     annual_match = annual_rows.loc[annual_rows["period"] == year]
     if not annual_match.empty:
-        value = float(annual_match.iloc[0]["value"] + fz["value"].sum())
-        prev_year = str(int(year) - 1)
-        prior_main = annual_rows.loc[annual_rows["period"] == prev_year]
-        prior_fz = get_series(["new_reg_fz"], start=prev_year, end=prev_year)
+        value = float(annual_match.iloc[0]["value"])
+        prior_main = annual_rows.loc[annual_rows["period"] == str(int(year) - 1)]
         change = None
-        if not prior_main.empty and len(prior_fz) == 12 and not prior_fz["is_partial"].any():
-            previous_total = float(prior_main.iloc[0]["value"] + prior_fz["value"].sum())
-            change = (value / previous_total - 1) * 100 if previous_total else None
+        if not prior_main.empty and float(prior_main.iloc[0]["value"]):
+            change = (value / float(prior_main.iloc[0]["value"]) - 1) * 100
         result["new_businesses"].update(value=value, change_pct=change,
-            fz_share_pct=float(fz["value"].sum() / value * 100) if value else 0,
-            source="DED annual + Free Zone organisers files; annual and monthly series have different coverage")
+            source="DED annual (organisers file); annual and monthly series have different coverage")
     result["activity_signal"]["note"] = "Licence-implied signal, not GDP or FDI"
     alerts = [a for a in get_alerts() if a["status"] == "open"]
     result["open_alerts"] = {"value": len(alerts), "by_severity": {s: sum(a["severity"] == s for a in alerts) for s in ("high", "medium", "low")}}
@@ -71,8 +63,8 @@ def get_kpis() -> dict:
 
 
 def get_forecast(indicator: str, recovery_start: int = 6, recovery_len: int = 6, depth_pct: int = 100):
-    if indicator not in {"new_reg_mainland", "new_reg_fz", "new_reg_total"}:
-        raise ValueError("Forecast supports registration indicators only")
+    if indicator != "new_reg_total":
+        raise ValueError("Forecast supports new registrations only")
     if not 0 <= recovery_start <= 36 or not 1 <= recovery_len <= 36 or not 0 <= depth_pct <= 150:
         raise ValueError("Invalid recovery parameters")
     settings = config("assumptions")
@@ -135,10 +127,9 @@ def simulate_renewal(delta_pts: float) -> dict:
 
 
 def group_differences(dim: str) -> dict:
-    if dim not in {"zone", "licence_type", "legal_form", "facility", "area", "activity"}:
+    if dim not in {"licence_type", "area", "activity"}:
         raise ValueError("Unknown group dimension")
-    ind = "new_reg_fz" if dim == "facility" else "new_reg_total"
-    frame = get_series([ind], dim, "2025-01", "2026-06")
+    frame = get_series(["new_reg_total"], dim, "2025-01", "2026-06")
     frame = frame[~frame["is_partial"].astype(bool)]
     rows = []
     for group, cells in frame.groupby("group"):

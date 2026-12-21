@@ -29,7 +29,7 @@ def get_alerts(severity=None) -> list[dict]:
     def add(ind, group, period, rule, actual, expected, message, level, group_type="total"):
         key = "|".join([ind, group_type, group, period, rule])
         alert_id = "AL-" + sha256(key.encode()).hexdigest()[:12]
-        out.append({"id": alert_id, "indicator": ind, "group": group, "period": period,
+        out.append({"id": alert_id, "indicator": ind, "group_type": group_type, "group": group, "period": period,
                     "what_happened": message, "expected": expected, "actual": actual,
                     "severity": level, "rule": rule, "possible_factors": _factors(period),
                     "actions": playbook[rule], "status": "acknowledged" if alert_id in acknowledged else "open"})
@@ -60,12 +60,6 @@ def get_alerts(severity=None) -> list[dict]:
                         add(ind, group, period, "off_forecast", f"{value:,.0f}", f"{lo:,.0f} to {hi:,.0f}",
                             "Latest complete month is outside the seasonal-naive approximate 80% band.",
                             "high" if abs(value - baseline) > max(band * 2, 1) else "medium", group_type)
-            if ind == "virtual_office_share":
-                prior = str(pd.Period(period, "M") - 6)
-                if prior in s and abs(value - s[prior]) > 10:
-                    change = value - float(s[prior])
-                    add(ind, group, period, "mix_shift", f"{value:.1f}%", f"{s[prior]:.1f}% six months earlier",
-                        f"Virtual-office share changed {change:+.1f} percentage points in six months.", "high", group_type)
         if ind == "renewal_rate":
             current = pd.Period(period, freq="M" if freq == "M" else "Y")
             needed = [str(current - n) for n in range(1, 37 if freq == "M" else 4)]
@@ -74,6 +68,21 @@ def get_alerts(severity=None) -> list[dict]:
                 if value < mean - 1:
                     add(ind, group, period, "renewal_pressure", f"{value:.1f}%", f"3-year mean {mean:.1f}%",
                         f"Renewal rate is {mean - value:.1f} points below its previous three-year mean.", "medium", group_type)
+    # Mix shift: a licence type's share of new registrations (3-month totals) moved > 10 points in six months.
+    types = frame[(frame["indicator"] == "new_reg_total") & (frame["group_type"] == "licence_type")]
+    if not types.empty:
+        wide = types.pivot_table(index="period", columns="group", values="value", aggfunc="sum").sort_index()
+        wide = wide.reindex(pd.period_range(wide.index[0], wide.index[-1], freq="M").astype(str))
+        rolled = wide.rolling(3).sum()
+        shares = rolled.div(rolled.sum(axis=1), axis=0) * 100
+        last, prior = shares.index[-1], str(pd.Period(shares.index[-1], "M") - 6)
+        if prior in shares.index and shares.loc[[last, prior]].notna().all().all():
+            for group in shares.columns:
+                now_v, then_v = float(shares.loc[last, group]), float(shares.loc[prior, group])
+                if abs(now_v - then_v) > 10:
+                    add("new_reg_total", group, last, "mix_shift", f"{now_v:.1f}%", f"{then_v:.1f}% six months earlier",
+                        f"Share of new registrations changed {now_v - then_v:+.1f} percentage points in six months.",
+                        "high", "licence_type")
     statuses = read_json(data_dir() / "cache/status.json", {})
     for sid, state in statuses.items():
         if state.get("status") in ("error", "stale") and state.get("failures", 0):

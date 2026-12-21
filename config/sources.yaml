@@ -4,7 +4,7 @@ sources:
   - id: kit_aggregates
     kind: forecast_kit
     enabled: true
-    description: Supplied DED monthly/annual and Free Zone organiser aggregates
+    description: Supplied DED monthly and annual aggregates (non free zone licences only)
   - id: ajman_open_data
     kind: http
     enabled: false

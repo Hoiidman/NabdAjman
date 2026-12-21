@@ -14,27 +14,34 @@ Default interval is 30 minutes; `RASED_DEMO_SYNC=1` changes it to one minute.
 Only configured sources are read. Ajman portal ingestion is disabled until an
 official endpoint, aggregate mapping and permission are confirmed.
 
-`GET /v1/indicators/data?ids=new_reg_mainland&from=2025-01&to=2026-06`
-requires `X-API-Key`. `group` selects the group type (zone, area, activity, etc.).
+`GET /v1/indicators/data?ids=new_reg_total&from=2025-01&to=2026-06`
+requires `X-API-Key`. `group` selects the group type (licence_type, area, activity).
 `POST /v1/sync` requires an admin key. Context reads are offline; optional network
 refresh is explicit via `core.context.refresh_context(period, include_news=True)`.
 
+Response ledger and past episodes:
+
+- `GET /v1/responses` lists recorded DED responses with their measured effect,
+  verdict and likely range, plus a summary by action type.
+- `POST /v1/responses` (admin key) records a response: `action`, `group_type`
+  (total, licence_type, activity, area), `group`, `start`, optional `end`, `owner`,
+  `note` and `alert_id`. The comparison baseline is frozen when it is recorded.
+- `GET /v1/episodes` returns the three closest past six-month stretches and the
+  12-month path that followed them.
+
 ## Coverage and interpretation
 
-- Mainland monthly observations end June 2026; Free Zone ends October, with
-  November flagged partial. Mainland forecasts begin July; Free Zone begins
-  November. Combined forecasts use observed Free Zone counts where available.
+- Scope is DED-licensed businesses only (outside free zones). No free zone data is
+  loaded, shown or forecast.
+- Monthly observations end June 2026. Forecasts begin July 2026.
 - Annual KPI issuance counts use the organiser annual file, which has different
-  coverage from the monthly open-data register. Never present modelled July–October
-  mainland values as actuals.
-- Activity/area breakdowns cover mainland only; facility/legal-form breakdowns
-  cover Free Zone. Source labels preserve this distinction.
+  coverage from the monthly open-data register. Never present modelled values
+  as actuals.
 - The activity signal reuses the kit's log-log estimation, labelled as a licence
   signal, never as measured GDP or FDI. Renewal exposure is derived from the annual
   stock-flow balance; +1 point retains about 367 businesses.
-- Forecasts reuse the supplied SARIMAX functions. Combined bounds are a summed
-  uncertainty envelope. Free Zone projections are scenarios, not validated causal
-  estimates. The kit's partial November alignment is corrected before fitting.
+- Forecasts reuse the supplied SARIMAX functions. Scenarios are not validated
+  causal estimates.
 - Alerts use historical year-on-year percentiles, seasonal-naive residual bands,
   six-month share shifts, and three-year renewal means. No invented news or events.
 - Cells with counts below five are excluded. Comparisons require complete matched

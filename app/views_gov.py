@@ -1,6 +1,6 @@
 """Government portal pages (owner: Agent B).
 
-Text is bilingual through i18n.tr(en, ar); data names (areas, activities, zones) keep their English values
+Text is bilingual through i18n.tr(en, ar); data names (areas, activities, licence types) keep their English values
 for lookups and are translated only for display, through i18n.name().
 """
 from __future__ import annotations
@@ -13,7 +13,9 @@ import backend as be
 import charts as ch
 import ui
 from core import ai
-from i18n import count, is_ar, sig, lang as cur_lang, month, name, tr
+from core.responses import ACTIONS, GROUP_TYPES, MIN_POST, VERDICTS
+from core.settings import DataUnavailable
+from i18n import count, is_ar, sig, lang as cur_lang, month, name, name_ar, tr
 from labels import TITLES, TITLES_AR
 
 PC = ch.CHART_CONFIG
@@ -44,9 +46,8 @@ def overview(lang):
                delta_suffix=tr(" pts", " نقطة"))
     with cols[2]:
         nb = k["new_businesses"]
-        fz = nb.get("fz_share_pct", 59)
-        ui.kpi(tr("New businesses 2025", "المنشآت الجديدة 2025"), f"{int(nb['value']):,}", nb.get("change_pct"),
-               tr(f"Mainland + Free Zone · FZ {fz:.0f}%", f"البر الرئيسي والمنطقة الحرة · الحرة {fz:.0f}%"))
+        ui.kpi(tr(f"New businesses {nb['period']}", f"المنشآت الجديدة {nb['period']}"), f"{int(nb['value']):,}",
+               nb.get("change_pct"), tr("DED licences, outside free zones", "رخص الدائرة، خارج المناطق الحرة"))
     with cols[3]:
         ui.kpi(tr("Activity signal", "مؤشر النشاط"), f"+{k['activity_signal']['value']}%", None,
                tr("Licence-implied · a signal, not GDP", "مستمد من الرخص · مؤشر وليس الناتج المحلي"))
@@ -59,14 +60,21 @@ def overview(lang):
     st.write("")
     left, right = st.columns([2, 1], gap="large")
     with left:
-        df = be.get_series(["new_reg_total"], group_type="zone", start="2024-01")
+        df = be.get_series(["new_reg_total"], group_type="licence_type", start="2024-01")
+        df = df[df["group"] != "Other"]  # a handful a month: too small to read as a line
+        chg, last = _h1_change()
+        if chg is None:
+            title = tr("New registrations by licence type", "التسجيلات الجديدة حسب نوع الرخصة")
+        elif chg < 0:
+            title = tr(f"New registrations fell {abs(chg):.0f}% in the first half of 2026",
+                       f"تراجعت التسجيلات الجديدة {abs(chg):.0f}% في النصف الأول من 2026")
+        else:
+            title = tr(f"New registrations rose {chg:.0f}% in the first half of 2026",
+                       f"ارتفعت التسجيلات الجديدة {chg:.0f}% في النصف الأول من 2026")
         _plot(ch.registrations_chart(
-            df, tr("Free Zone keeps growing while mainland registrations dropped",
-                   "المنطقة الحرة تواصل النمو بينما تراجعت تسجيلات البر الرئيسي"),
-            tr("New registrations per month. Mainland data runs to Jun 2026; Free Zone to Oct 2026 "
-               "(Nov is partial and not shown)",
-               "التسجيلات الجديدة شهرياً. بيانات البر الرئيسي حتى يونيو 2026 والمنطقة الحرة حتى أكتوبر 2026 "
-               "(نوفمبر غير مكتمل ولا يُعرض)"), height=430))
+            df, title, tr(f"New registrations per month by licence type, DED licences to {month(last)}",
+                          f"التسجيلات الجديدة شهرياً حسب نوع الرخصة، رخص الدائرة حتى {month(last)}"), height=430))
+        _episode_card()
     with right:
         ui.section(tr("Early warnings", "الإنذارات المبكرة"))
         for a in sorted(be.get_alerts(), key=lambda a: not a.get("new", False))[:5]:
@@ -75,10 +83,36 @@ def overview(lang):
                       "العوامل والإجراءات المقترحة في تبويب الإنذارات المبكرة."))
 
 
-def _vo_share():
-    vo = be.get_series(["virtual_office_share"])
-    vo = vo[~vo["is_partial"]].sort_values("period")
-    return round(float(vo["value"].iloc[-1]), 1) if not vo.empty else None
+def _h1_change():
+    """All new registrations, H1 2026 vs H1 2025 (%), and the last complete month."""
+    tot = be.get_series(["new_reg_total"], start="2025-01")
+    tot = tot[~tot["is_partial"]]
+    h25 = tot[tot["period"].between("2025-01", "2025-06")]["value"].sum()
+    h26 = tot[tot["period"].between("2026-01", "2026-06")]["value"].sum()
+    return ((h26 / h25 - 1) * 100 if h25 else None), tot["period"].max()
+
+
+def _episode_label(m: dict) -> str:
+    ev = m.get("event_ar") if is_ar() else m.get("event")
+    span = f"{month(m['start'])} – {month(m['end'])}"
+    return f"{ev} ({span})" if ev else span
+
+
+def _episode_card():
+    """Overview summary of the closest past stretch (feature: past-episode matching)."""
+    ep = be.get_episodes()
+    if not ep:
+        return
+    m = ep["matches"][0]
+    nxt = m["next12_change_pct"]
+    ui.section(tr("Has Ajman seen this before?", "هل مرّت عجمان بمثل هذا من قبل؟"))
+    st.markdown(tr(
+        f"The last six months look most like **{_episode_label(m)}**, closer than {m['closer_than_pct']:.0f}% of the "
+        f"{ep['compared']} past stretches compared. In the 12 months after it, registrations changed **{nxt:+.0f}%**. "
+        "The other close matches and what they imply are on the Outlook tab.",
+        f"تشبه الأشهر الستة الأخيرة أكثر ما تشبه **{_episode_label(m)}**، فهي أقرب من {m['closer_than_pct']:.0f}% من "
+        f"{count(ep['compared'], 'فترة سابقة', 'فترات سابقة')} جرت مقارنتها. وفي الأشهر الاثني عشر التالية لها تغيرت "
+        f"التسجيلات بنسبة **{sig(f'{nxt:+.0f}%')}**. المطابقات القريبة الأخرى وما تعنيه في تبويب التوقعات."))
 
 
 # ------------------------------------------------------------------ Alerts
@@ -98,7 +132,7 @@ def _alert_fig_cached(v, indicator, group, group_type, period, severity, mobile=
         s = None
         # find the alert's own group in whichever breakdown holds it (activity, area, licence type, ...)
         for gt in ([a["group_type"]] if a.get("group_type") else []) + [
-                "activity", "area", "licence_type", "legal_form", "facility", "zone"]:
+                "activity", "area", "licence_type"]:
             cand = be.get_series([ind], group_type=gt, start=start)
             cand = cand[cand["group"] == grp]
             if not cand.empty:
@@ -111,7 +145,7 @@ def _alert_fig_cached(v, indicator, group, group_type, period, severity, mobile=
         if s is None or s.empty:
             return None
         col = ui.SEV.get(a["severity"], (ch.MUTED, ""))[0]
-        return ch.alert_chart(s, a["period"], col, "%" if ind in ("virtual_office_share", "renewal_rate") else "")
+        return ch.alert_chart(s, a["period"], col, "%" if ind == "renewal_rate" else "")
     except Exception:  # noqa: BLE001 - a missing chart must never break the alert list
         return None
 
@@ -254,9 +288,193 @@ def alerts(lang):
                     st.toast(tr(f"{a['id']} acknowledged and logged to the audit trail",
                                 f"تم تأكيد {a['id']} وتسجيله في سجل التدقيق"))
                     st.rerun()
+            _alert_response(a)
             rule = a["rule"].replace("_", " ")
             st.caption(tr(f"Rule: {rule} · indicator: {a['indicator']} · id {a['id']}",
                           f"القاعدة: {rule} · المؤشر: {a['indicator']} · المعرّف {a['id']}"))
+
+
+# ------------------------------------------------------------------ Response ledger (feature: did it work?)
+VERDICT_COL = {"worked": ch.GREEN_TXT, "no_clear": ch.MUTED, "worse": ch.RED_TXT, "too_early": ch.GOLD_DARK}
+GT_NAMES = {"activity": ("Activity", "النشاط"), "area": ("Area", "المنطقة"),
+            "licence_type": ("Licence type", "نوع الرخصة"), "total": ("All of Ajman", "عجمان كلها")}
+
+
+def _act(k: str) -> str:
+    return ACTIONS.get(k, (k, k))[1 if is_ar() else 0]
+
+
+def _months(first: str = "2024-01", ahead: int = 6) -> list[str]:
+    today = pd.Timestamp.now().to_period("M")
+    return [str(p) for p in pd.period_range(first, today + ahead, freq="M")]
+
+
+def _response_form(key: str, group_type: str, group: str | None, alert: dict | None = None):
+    """Record what DED did. From an alert the group is fixed; on the ledger page it is picked here."""
+    months = _months()
+    default = str(pd.Period(alert["period"], "M") + 1) if alert and len(alert["period"]) == 7 else months[-7]
+    with st.form(key, border=True):
+        c1, c2 = st.columns(2)
+        if group is None:
+            opts = ["Ajman"] if group_type == "total" else sorted(
+                set(be.get_series(["new_reg_total"], group_type=group_type)["group"]) - {"Other", "Unknown"}, key=name)
+            group = c1.selectbox(tr("Group", "الفئة"), opts, format_func=name)
+        else:
+            c1.text_input(tr("Group", "الفئة"), name(group), disabled=True)
+        action = c2.selectbox(tr("What DED did", "ما الذي فعلته الدائرة"), list(ACTIONS), format_func=_act)
+        c3, c4, c5 = st.columns(3)
+        start = c3.selectbox(tr("Started", "بدأ في"), months, index=months.index(default) if default in months else 0,
+                             format_func=month)
+        end = c4.selectbox(tr("Ended", "انتهى في"), [None] + months, format_func=lambda m: tr("Still running", "مستمر")
+                           if m is None else month(m))
+        owner = c5.text_input(tr("Owner (team)", "المسؤول (الفريق)"), max_chars=80)
+        note = st.text_input(tr("Note (optional)", "ملاحظة (اختياري)"), max_chars=300)
+        if st.form_submit_button(tr("Record response", "تسجيل الاستجابة"), type="primary"):
+            try:
+                be.record_response(action=action, group_type=group_type, group=group, start=start, end=end,
+                                   owner=owner, user="gov_user", alert_id=alert["id"] if alert else None, note=note)
+            except (ValueError, DataUnavailable) as e:
+                st.error(tr("Could not record it: ", "تعذّر التسجيل: ") + str(e))
+                return
+            st.toast(tr("Response recorded and logged to the audit trail. Its baseline is now frozen.",
+                        "سُجّلت الاستجابة في سجل التدقيق، وثُبّت خط الأساس الخاص بها."))
+            st.rerun()
+
+
+def _verdict_line(r: dict) -> str:
+    res = r["result"]
+    v = res["verdict"]
+    lab = VERDICTS[v][1 if is_ar() else 0]
+    head = f"<b style='color:{VERDICT_COL[v]}'>{lab}</b>"
+    if v == "too_early":
+        n = res.get("months") or 0
+        return head + tr(f" · {n} of {MIN_POST} months of data so far",
+                         f" · {n} من {MIN_POST} أشهر من البيانات حتى الآن")
+    lo, hi = res["range"]
+    if is_ar():
+        return (head + f" · {sig(f'{res['effect']:+,}')} تسجيلاً ({sig(f'{res['effect_pct']:+.0f}%')}) خلال "
+                f"{count(res['months'], 'شهر', 'أشهر', 'شهراً', 'شهرين')} مقارنة بالمتوقع، "
+                f"والنطاق المرجح {sig(f'{lo:+,}')} إلى {sig(f'{hi:+,}')}")
+    return (head + f" · {res['effect']:+,} registrations ({res['effect_pct']:+.0f}%) over {res['months']} months "
+            f"against the expected level; likely range {lo:+,} to {hi:+,}")
+
+
+def _alert_response(a: dict):
+    """On each alert: responses already recorded, and a form to record one."""
+    measurable = a["indicator"] == "new_reg_total" and a.get("group_type") in GROUP_TYPES
+    items, _ = be.response_ledger()
+    mine = [r for r in items if r.get("alert_id") == a["id"]]
+    for r in mine:
+        st.markdown(f"**{_act(r['action'])}** · {tr('since', 'منذ')} {month(r['start'])} · {r['owner']}  \n"
+                    + _verdict_line(r), unsafe_allow_html=True)
+    if not measurable:
+        st.caption(tr("Effects can be measured for monthly registration alerts only.",
+                      "يمكن قياس الأثر لإنذارات التسجيلات الشهرية فقط."))
+        return
+    if st.toggle(tr("Record DED response", "تسجيل استجابة الدائرة"), key=f"resp_tg_{a['id']}"):
+        _response_form(f"resp_form_{a['id']}", a["group_type"], a["group"], a)
+
+
+def _response_card(r: dict):
+    res = r["result"]
+    with st.container(border=True):
+        grp = name(r["group"])
+        st.markdown(f"**{_act(r['action'])}**: {grp} · {tr('since', 'منذ')} {month(r['start'])}"
+                    + (f" {tr('to', 'إلى')} {month(r['end'])}" if r.get("end") else "")
+                    + f" · {r['owner']}  \n" + _verdict_line(r), unsafe_allow_html=True)
+        notes = []
+        if r["baseline"]["method"] == "trend":
+            notes.append(tr("Ajman total: the baseline is last year's months times the trend before the action, so "
+                            "it cannot separate this action from other shocks in the same months.",
+                            "إجمالي عجمان: خط الأساس هو أشهر العام الماضي مضروبة في الاتجاه قبل الإجراء، لذا لا يفصل "
+                            "هذا الإجراء عن الصدمات الأخرى في الأشهر نفسها."))
+        if res.get("weak_fit"):
+            notes.append(tr("Weak comparison: the baseline tracked the months before the action only loosely, so "
+                            "the range is wide.", "مقارنة ضعيفة: لم يطابق خط الأساس الأشهر السابقة للإجراء إلا تقريبياً، "
+                            "لذا النطاق واسع."))
+        if r.get("backdated"):
+            notes.append(tr("Recorded after it started (back-dated).", "سُجّل بعد بدايته (بأثر رجعي)."))
+        if r.get("overlaps"):
+            notes.append(tr(f"Overlaps with {', '.join(r['overlaps'])} on the same group: their effects cannot be "
+                            "told apart.", f"يتداخل مع {', '.join(r['overlaps'])} على الفئة نفسها، فلا يمكن الفصل بين "
+                            "أثريهما."))
+        if notes:
+            st.caption(" ".join(notes))
+        if res.get("series") is not None:
+            _plot(ch.response_chart(res["series"], r["start"], r.get("end")), key=f"resp_chart_{r['id']}")
+        with st.expander(tr("How this was measured", "كيف قيس الأثر")):
+            b = r["baseline"]
+            if b["method"] == "synthetic":
+                st.markdown(tr(
+                    f"Compared with a weighted mix of similar groups that had no recorded action, fitted on "
+                    f"{month(b['pre_start'])} to {month(b['pre_end'])}. Fit error before the action: "
+                    f"{b['pre_rmse'] * 100:.0f}% of a typical month.",
+                    f"مقارنة بمزيج مرجّح من فئات مماثلة لم يُسجّل لها إجراء، مُعايَر على الفترة من {month(b['pre_start'])} "
+                    f"إلى {month(b['pre_end'])}. خطأ المطابقة قبل الإجراء: {b['pre_rmse'] * 100:.0f}% من شهر معتاد."))
+                st.dataframe(pd.DataFrame({tr("Comparison group", "فئة المقارنة"): [name(d) for d in b["weights"]],
+                                           tr("Weight", "الوزن"): [f"{w * 100:.0f}%" for w in b["weights"].values()]}),
+                             hide_index=True, width="stretch")
+            else:
+                st.markdown(tr(f"Expected level: the same month last year x {b['growth']:.2f}, the growth in the six "
+                               "months before the action.",
+                               f"المستوى المتوقع: الشهر نفسه من العام الماضي × {b['growth']:.2f}، وهو النمو في الأشهر "
+                               "الستة السابقة للإجراء."))
+            st.caption(tr(f"Id {r['id']} · recorded {r['recorded'][:10]} by {r['recorded_by']}"
+                          + (f" · alert {r['alert_id']}" if r.get("alert_id") else "")
+                          + (f" · note: {r['note']}" if r.get("note") else ""),
+                          f"المعرّف {r['id']} · سُجّل {r['recorded'][:10]} بواسطة {r['recorded_by']}"
+                          + (f" · الإنذار {r['alert_id']}" if r.get("alert_id") else "")
+                          + (f" · ملاحظة: {r['note']}" if r.get("note") else "")))
+            with st.form(f"withdraw_{r['id']}", border=False):
+                reason = st.text_input(tr("Withdraw this record (reason)", "سحب هذا السجل (السبب)"), max_chars=200)
+                if st.form_submit_button(tr("Withdraw", "سحب")):
+                    try:
+                        be.withdraw_response(r["id"], "gov_user", reason)
+                    except ValueError as e:
+                        st.error(str(e))
+                    else:
+                        st.rerun()
+
+
+def responses(lang):
+    _title("responses")
+    items, summ = be.response_ledger()
+    st.caption(tr("Each response DED records is measured against a baseline frozen on the day it was recorded: a mix "
+                  "of similar groups with no action. A result is called a success only when the whole likely range "
+                  "is above zero.",
+                  "تُقاس كل استجابة تسجلها الدائرة مقابل خط أساس يُثبَّت يوم تسجيلها: مزيج من فئات مماثلة دون إجراء. "
+                  "ولا تُعد النتيجة نجاحاً إلا إذا كان النطاق المرجح كله فوق الصفر."))
+    verdicts = [r["result"]["verdict"] for r in items]
+    cols = st.columns(4)
+    with cols[0]:
+        ui.kpi(tr("Responses recorded", "الاستجابات المسجلة"), f"{len(items)}")
+    with cols[1]:
+        ui.kpi(tr("Worked", "نجحت"), f"{verdicts.count('worked')}")
+    with cols[2]:
+        ui.kpi(tr("No clear effect or worse", "لا أثر واضح أو أثر سلبي"),
+               f"{verdicts.count('no_clear') + verdicts.count('worse')}")
+    with cols[3]:
+        ui.kpi(tr("Too early to judge", "من المبكر الحكم"), f"{verdicts.count('too_early')}")
+    st.write("")
+    if not summ.empty:
+        ui.section(tr("What has worked in Ajman so far", "ما الذي نجح في عجمان حتى الآن"))
+        st.dataframe(pd.DataFrame({
+            tr("Action", "الإجراء"): [_act(a) for a in summ["action"]],
+            tr("Times judged", "مرات الحكم"): summ["uses"].astype(int),
+            tr("Worked", "نجح"): summ["worked"].astype(int),
+            tr("Average effect %", "متوسط الأثر %"): summ["avg_effect_pct"].round(1)}), hide_index=True, width="stretch")
+    with st.expander(tr("Record a response", "تسجيل استجابة"), expanded=not items):
+        gt = st.segmented_control(tr("Target", "الهدف"), list(GT_NAMES), default="activity", key="resp_gt",
+                                  format_func=lambda g: GT_NAMES[g][1 if is_ar() else 0]) or "activity"
+        _response_form("resp_form_page", gt, None)
+    ui.section(tr("Recorded responses", "الاستجابات المسجلة"))
+    if not items:
+        st.info(tr("No responses recorded yet. Record one here or from an alert on the Early warnings tab.",
+                   "لا توجد استجابات مسجلة بعد. سجّل واحدة هنا أو من إنذار في تبويب الإنذارات المبكرة."))
+    for r in items:
+        _response_card(r)
+    st.caption(tr("Stored with the audit trail. Totals only; no licence or company details.",
+                  "محفوظة مع سجل التدقيق. مجاميع فقط، دون تفاصيل رخص أو شركات."))
 
 
 # ------------------------------------------------------------------ Outlook
@@ -298,11 +516,8 @@ def _clear_preset():
 
 def outlook(lang):
     _title("outlook")
-    c0, c1, c2, c3 = st.columns([1.3, 1, 1, 1])
-    ind_names = {"new_reg_mainland": tr("Mainland registrations", "تسجيلات البر الرئيسي"),
-                 "new_reg_fz": tr("Free Zone registrations", "تسجيلات المنطقة الحرة"),
-                 "new_reg_total": tr("All new registrations", "جميع التسجيلات الجديدة")}
-    ind = c0.selectbox(tr("Indicator", "المؤشر"), list(ind_names), format_func=ind_names.get)
+    c1, c2, c3 = st.columns(3)
+    ind = "new_reg_total"
     presets = _outlook_presets()
     for k, v in zip(("ol_rs", "ol_rl", "ol_dp"), (6, 6, 100)):
         st.session_state.setdefault(k, v)
@@ -356,6 +571,17 @@ def outlook(lang):
             line=dict(color=ch.SCEN_COL[s], width=3.5 if s == "custom" else 2, dash="solid" if s == "custom" else "dash",
                       shape="spline", smoothing=0.5),
             hovertemplate="%{y:,.0f}"))
+    ep = be.get_episodes()
+    if ep:  # evidence-based path from the closest past stretches, next to the model's scenarios
+        pth = ep["path"][ep["path"]["period"].between(w0, w1)]
+        if not pth.empty:
+            xs, ys = ch.dt(pth["period"]), pth["mean"]
+            if join:
+                xs = pd.concat([pd.Series([ch.dt(full["period"]).iloc[-1]]), xs])
+                ys = pd.concat([pd.Series([full["value"].iloc[-1]]), ys])
+            fig.add_trace(go.Scatter(x=xs, y=ys, name=tr("Past-episode path", "مسار الفترات المشابهة"), mode="lines",
+                                     line=dict(color=ch.GOLD_DARK, width=2.5, dash="dot", shape="spline", smoothing=0.5),
+                                     hovertemplate="%{y:,.0f}"))
     if not full.empty and full["period"].max() >= ch.SHOCK_START:
         ch.add_shock(fig, end=full["period"].max())
     ch.style(fig, tr("Three recovery paths, plus the one set by your sliders",
@@ -389,14 +615,59 @@ def outlook(lang):
         ui.section(tr("Assumptions", "الافتراضات"))
         st.markdown(tr(
             "- Model: SARIMAX on logs, with Ramadan/Eid effects and a disruption dial\n"
-            "- Back-test error about 10% a year for mainland in normal years. Free Zone is shown as scenarios only.\n"
+            "- Back-test error about 10% a year in normal years. DED licences only, outside free zones.\n"
             "- Partial months are left out of the models\n"
             "- A: recovery starts after 9 months and takes 12. B: 5 and 6. C: 2 and 3.",
             "- النموذج: SARIMAX على اللوغاريتمات، مع أثر رمضان والعيدين ومؤشر للاضطراب\n"
-            "- خطأ الاختبار الرجعي نحو 10% سنوياً للبر الرئيسي في السنوات العادية. تُعرض المنطقة الحرة "
-            "كسيناريوهات فقط.\n"
+            "- خطأ الاختبار الرجعي نحو 10% سنوياً في السنوات العادية. رخص الدائرة فقط، خارج المناطق الحرة.\n"
             "- تُستبعد الأشهر غير المكتملة من النماذج\n"
             "- أ: يبدأ التعافي بعد 9 أشهر ويستغرق 12. ب: 5 و6. ج: 2 و3."))
+    _episodes_section(ep, fc_all)
+
+
+def _episodes_section(ep, fc):
+    """Has Ajman seen this before? The three closest past stretches and what followed them."""
+    ui.section(tr("Has Ajman seen this before?", "هل مرّت عجمان بمثل هذا من قبل؟"))
+    if not ep:
+        st.caption(tr("Past-episode matching is unavailable: it needs a clean six-month window of monthly data.",
+                      "مطابقة الفترات السابقة غير متاحة: تحتاج إلى ستة أشهر متصلة من البيانات الشهرية."))
+        return
+    labels = [_episode_label(m) for m in ep["matches"]]
+    close = be.closest_scenario(ep, fc)
+    strength = {"strong": tr("strong", "قوية"), "moderate": tr("moderate", "متوسطة"), "weak": tr("weak", "ضعيفة")}
+    c1, c2 = st.columns([1.35, 1], gap="large")
+    with c1:
+        _plot(ch.episodes_chart(ep, labels,
+                                tr("Then and now: year-on-year change in new registrations",
+                                   "آنذاك والآن: التغير السنوي في التسجيلات الجديدة"),
+                                tr("The last six months (black) against the three closest past stretches, and the "
+                                   "12 months that followed each",
+                                   "الأشهر الستة الأخيرة (بالأسود) مقابل أقرب ثلاث فترات سابقة، والأشهر الاثنا عشر "
+                                   "التي تلت كلاً منها")))
+    with c2:
+        rows = [{tr("Past stretch", "الفترة السابقة"): lab,
+                 tr("Closer than", "أقرب من"): f"{m['closer_than_pct']:.0f}%",
+                 tr("Next 12 mo.", "بعد 12 شهراً"): f"{m['next12_change_pct']:+.0f}%"}
+                for lab, m in zip(labels, ep["matches"])]
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        sc = close.get("scenario")
+        if sc:
+            st.markdown(tr(
+                f"Match strength: **{strength[ep['strength']]}**. Applied to last year's months, what followed these "
+                f"stretches gives about **{close['path_total']:,}** registrations over the forecast months shown, "
+                f"closest to **{ch.scen_name(sc)}** ({close['totals'][sc]:,}).",
+                f"قوة المطابقة: **{strength[ep['strength']]}**. بتطبيق ما تلا هذه الفترات على أشهر العام الماضي، "
+                f"ينتج نحو **{close['path_total']:,}** تسجيلاً خلال أشهر التوقع المعروضة، وهو الأقرب إلى "
+                f"**{ch.scen_name(sc)}** ({close['totals'][sc]:,})."))
+        outcomes = [m["next12_change_pct"] for m in ep["matches"]]
+        if max(outcomes) - min(outcomes) > 30:
+            st.caption(tr("The matches went different ways afterwards, so treat the path as one view among several.",
+                          "سلكت الفترات المشابهة اتجاهات مختلفة بعد ذلك، فتعامل مع المسار كأحد الاحتمالات."))
+    st.caption(tr(ep["method"] + " " + ep["caveat"] + " Event names only label a stretch; they are not causes.",
+                  "بصمة من ستة أشهر للتغير السنوي في التسجيلات الجديدة (مجاميع ثلاثة أشهر) وحصة الرخص المهنية، "
+                  f"مقارنة بـ{count(ep['compared'], 'فترة سابقة', 'فترات سابقة')} معروفة نتائجها لاثني عشر شهراً. "
+                  "قبل 2023 تأتي الأرقام من لقطة السجل (الرخص التي ما زالت مسجلة) وبعدها من سجلات الإصدار، ولا تخلط "
+                  "المقارنة بين المصدرين. أسماء الأحداث تسمّي الفترة فقط ولا تعني أنها السبب."))
 
 
 # ------------------------------------------------------------------ Actions
@@ -412,7 +683,8 @@ def actions(lang):
         m2.metric(tr("Active licences", "الرخص السارية"), f"{sim['active_licences']:,}")
         m3.metric(tr("Activity signal", "مؤشر النشاط"), f"{sim['activity_signal_pct']:+.1f}%")
         camp = st.slider(tr("New-licence campaign uplift (%)", "زيادة الرخص الجديدة بحملة ترويجية (%)"), 0, 20, 5)
-        extra = round(18504 * camp / 100)
+        new_base = int(be.get_kpis()["new_businesses"]["value"])
+        extra = round(new_base * camp / 100)
         st.metric(tr("Extra new businesses / year", "منشآت جديدة إضافية سنوياً"), f"+{extra:,}")
         with st.expander(tr("Assumptions", "الافتراضات")):
             for a in sim.get("assumptions", []):
@@ -437,13 +709,36 @@ def actions(lang):
         fig.update_yaxes(range=[base * 0.9, total * 1.03], tickformat=",")
         fig.update_layout(hovermode="closest")
         _plot(fig)
+    items, summ = be.response_ledger()
+    ui.section(tr("What has worked in Ajman so far", "ما الذي نجح في عجمان حتى الآن"))
+    if summ.empty:
+        st.caption(tr("No DED response has been judged yet. Record responses from the Early warnings tab; their "
+                      "measured effects appear here and on the Did it work? tab.",
+                      "لم يُحكم على أي استجابة للدائرة بعد. سجّل الاستجابات من تبويب الإنذارات المبكرة، وستظهر آثارها "
+                      "المقاسة هنا وفي تبويب هل نجح الإجراء؟"))
+    else:
+        st.dataframe(pd.DataFrame({
+            tr("Action", "الإجراء"): [_act(a) for a in summ["action"]],
+            tr("Times judged", "مرات الحكم"): summ["uses"].astype(int), tr("Worked", "نجح"): summ["worked"].astype(int),
+            tr("Average effect %", "متوسط الأثر %"): summ["avg_effect_pct"].round(1)}), hide_index=True, width="stretch")
     ui.section(tr("Recommended actions", "الإجراءات الموصى بها"))
     k = be.get_kpis()
-    zone = be.group_differences("zone")["table"].set_index("group")
+    act_t = be.group_differences("activity")["table"]
+    chg, _ = _h1_change()
     facts = {"renewal_rate": k["renewal_rate"]["value"], "retained_per_pt": be.simulate_renewal(1)["businesses_retained"],
-             "virtual_office_share": _vo_share(), "active_licences": k["active_licences"]["value"],
-             "mainland_change_pct": float(zone.loc["Mainland", "change_pct"]) if "Mainland" in zone.index else None,
+             "active_licences": k["active_licences"]["value"],
+             "registrations_change_pct": round(chg, 1) if chg is not None else None,
              "open_alerts": k["open_alerts"]["value"]}
+    if not act_t.empty:
+        weak = act_t.iloc[-1]
+        facts.update(weakest_sector=weak["group"], weakest_sector_change_pct=round(float(weak["change_pct"]), 1))
+        if is_ar():
+            facts["weakest_sector_ar"] = name_ar(weak["group"])
+    if not summ.empty and int(summ.iloc[0]["worked"]) > 0:
+        best = summ.iloc[0]
+        facts.update(best_measured_action=ACTIONS[best["action"]][0], best_measured_action_ar=ACTIONS[best["action"]][1],
+                     best_measured_action_record=f"worked {int(best['worked'])} of {int(best['uses'])} times, "
+                                                 f"average effect {best['avg_effect_pct']:+.1f}%")
     key = f"gov_ai_{cur_lang()}"  # one answer per language, so switching language never shows the other one
     if st.button(tr("Generate recommendations", "إنشاء التوصيات"), type="primary") or key in st.session_state:
         if key not in st.session_state:
@@ -521,28 +816,13 @@ def sectors(lang):
                  hide_index=True, width="stretch")
 
     ui.section(tr("Which groups differ", "أي الفئات تختلف"))
-    dims = {"zone": tr("Mainland vs FZ", "البر الرئيسي مقابل الحرة"), "licence_type": tr("Licence type", "نوع الرخصة"),
-            "legal_form": tr("Legal form", "الشكل القانوني"),
-            "facility": tr("Facility (virtual office)", "المقر (مكتب افتراضي)"), "area": tr("Area", "المنطقة"),
+    dims = {"licence_type": tr("Licence type", "نوع الرخصة"), "area": tr("Area", "المنطقة"),
             "activity": tr("Activity", "النشاط")}
     tabs = st.tabs(list(dims.values()))
     for tab, dim in zip(tabs, dims):
         with tab:
             gd = be.group_differences(dim)
             st.markdown(f"**{ui.group_finding(gd)}**")
-            if dim == "facility":
-                vo = be.get_series(["virtual_office_share"], start="2024-01")
-                vo = vo[~vo["is_partial"]]
-                fig = go.Figure(go.Scatter(x=ch.dt(vo["period"]), y=vo["value"], mode="lines", fill="tozeroy",
-                                           line=dict(color=ch.GOLD, width=3, shape="spline"),
-                                           fillcolor="rgba(182,138,53,0.15)", hovertemplate="%{y:.0f}%"))
-                ch.add_shock(fig, end=vo["period"].max())
-                ch.style(fig, tr("Virtual offices now dominate Free Zone setups",
-                                 "المكاتب الافتراضية تتصدر الآن تأسيس الشركات في المنطقة الحرة"),
-                         tr("Share of new Free Zone registrations using a virtual office",
-                            "نسبة التسجيلات الجديدة في المنطقة الحرة التي تستخدم مكتباً افتراضياً"), 340, legend=False)
-                fig.update_yaxes(ticksuffix="%", range=[0, 70])
-                _plot(fig)
             _plot(ch.bar_change(gd["table"], tr("Change H1 2026 vs H1 2025",
                                                 "التغير: النصف الأول 2026 مقارنة بالنصف الأول 2025"),
                                 tr("Groups with < 5 records are suppressed", "تُحجب الفئات التي تقل سجلاتها عن 5")))
@@ -603,10 +883,10 @@ def impact(lang):
             ["معدل التجديد", "94.3% (2025)", "95.3% (2027)", "بيانات رخص الدائرة", "شهري"],
             ["منشآت محتفظ بها عبر إجراءات التجديد", "0", "+370 سنوياً", "بيانات رخص الدائرة", "شهري"],
             ["الوقت من الإنذار إلى الإجراء", "أشهر (يدوي)", "أقل من 14 يوماً", "سجل تدقيق راصد", "شهري"],
-            ["تسجيلات البر الرئيسي مقابل السيناريو ب", "−28% (النصف الأول 2026)", "العودة إلى الاتجاه بنهاية 2027",
+            ["التسجيلات الجديدة مقابل السيناريو ب", "−28% (النصف الأول 2026)", "العودة إلى الاتجاه بنهاية 2027",
              "بيانات الدائرة المفتوحة", "شهري"],
-            ["خطأ التوقع مقابل الفعلي", "~10% سنوياً (البر الرئيسي)", "10% أو أقل، مع المتابعة", "اختبار راصد الرجعي",
-             "شهري"],
+            ["خطأ التوقع مقابل الفعلي", "~10% سنوياً", "10% أو أقل، مع المتابعة", "اختبار راصد الرجعي", "شهري"],
+            ["استجابات الدائرة المقاسة الأثر", "0", "كل استجابة خلال 6 أشهر", "سجل الاستجابة في راصد", "شهري"],
             ["قرارات تستخدم راصد", "0", "50% أو أكثر من مذكرات السياسات", "استبيان الدائرة", "ربع سنوي"],
             ["جلسات مستشار المستثمر", "0", "1,000 لكل ربع", "استخدام راصد", "ربع سنوي"],
         ]
@@ -616,8 +896,9 @@ def impact(lang):
             ["Renewal rate", "94.3% (2025)", "95.3% (2027)", "DED licence data", "Monthly"],
             ["Businesses retained via renewal actions", "0", "+370 / year", "DED licence data", "Monthly"],
             ["Alert-to-action time", "Months (manual)", "< 14 days", "RASED audit log", "Monthly"],
-            ["Mainland registrations vs scenario B", "−28% (H1 2026)", "Back to trend by end-2027", "DED open data", "Monthly"],
-            ["Forecast error vs actuals", "~10% yearly (mainland)", "≤ 10%, tracked", "RASED back-test", "Monthly"],
+            ["New registrations vs scenario B", "−28% (H1 2026)", "Back to trend by end-2027", "DED open data", "Monthly"],
+            ["Forecast error vs actuals", "~10% yearly", "≤ 10%, tracked", "RASED back-test", "Monthly"],
+            ["DED responses with a measured effect", "0", "Every response within 6 months", "RASED response ledger", "Monthly"],
             ["Decisions using RASED", "0", "≥ 50% of DED policy memos", "DED survey", "Quarterly"],
             ["Investor advisor sessions", "0", "1,000 / quarter", "RASED usage", "Quarterly"],
         ]
@@ -636,14 +917,14 @@ def export(lang):
         names.update({i: n for i, n in zip(cat["id"], cat["name_ar"]) if isinstance(n, str) and n.strip()})
     c1, c2 = st.columns([2, 1])
     ids = c1.multiselect(tr("Metrics", "المؤشرات"), list(cat["id"]),
-                         default=["new_reg_mainland", "new_reg_fz", "virtual_office_share"],
+                         default=[i for i in ("new_reg_total", "active_licences", "renewal_rate") if i in set(cat["id"])],
                          format_func=lambda i: names.get(i, i))
-    groups = {"total": tr("total", "الإجمالي"), "zone": tr("zone", "النطاق"), "activity": tr("activity", "النشاط"),
-              "area": tr("area", "المنطقة"), "facility": tr("facility", "المقر")}
+    groups = {"total": tr("total", "الإجمالي"), "licence_type": tr("licence type", "نوع الرخصة"),
+              "activity": tr("activity", "النشاط"), "area": tr("area", "المنطقة")}
     gt = c2.selectbox(tr("Group", "التجميع"), list(groups), format_func=groups.get)
     c3, c4, c5 = st.columns(3)
     start = c3.text_input(tr("From (YYYY-MM)", "من (YYYY-MM)"), "2025-01")
-    end = c4.text_input(tr("To (YYYY-MM)", "إلى (YYYY-MM)"), "2026-10")
+    end = c4.text_input(tr("To (YYYY-MM)", "إلى (YYYY-MM)"), "2026-12")
     fmt = c5.radio(tr("Format", "الصيغة"), ["json", "csv"], horizontal=True)
     if not ids:
         st.warning(tr("Pick at least one metric.", "اختر مؤشراً واحداً على الأقل."))
@@ -674,7 +955,8 @@ def export(lang):
                   "التوثيق الكامل في ‎/docs. مجاميع ومتوسطات فقط؛ تُخفى الفئات التي تقل سجلاتها عن 5."))
 
 
-PAGES = {"overview": overview, "alerts": alerts, "outlook": outlook, "actions": actions, "sectors": sectors,
+PAGES = {"overview": overview, "alerts": alerts, "outlook": outlook, "actions": actions, "responses": responses,
+         "sectors": sectors,
          "drivers": drivers, "impact": impact, "export": export}
 
 

@@ -164,8 +164,8 @@ def ago(ts: str) -> str:
     return _ago(ts)
 
 
-_NICE = {"kit_aggregates": "DED and Free Zone data", "ajman_open_data": "Ajman Open Data portal"}
-_NICE_AR = {"kit_aggregates": "بيانات الدائرة والمنطقة الحرة", "ajman_open_data": "بوابة عجمان للبيانات المفتوحة"}
+_NICE = {"kit_aggregates": "DED licence data", "ajman_open_data": "Ajman Open Data portal"}
+_NICE_AR = {"kit_aggregates": "بيانات رخص الدائرة", "ajman_open_data": "بوابة عجمان للبيانات المفتوحة"}
 
 
 _MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -186,24 +186,23 @@ def freshness_line(official: dict | None, catalog):
     lang = cur_lang()
     try:
         last = catalog.set_index("id")["last_period"]
-        main, fz = month_label(str(last["new_reg_mainland"]), lang), month_label(str(last["new_reg_fz"]), lang)
+        main = month_label(str(last["new_reg_total"]), lang)
     except (KeyError, AttributeError):
         return
     if official and official["up_to_date"]:
         colour = GREEN_TXT
-        text = (f"البيانات محدّثة: أرقام البر الرئيسي تطابق آخر شهر منشور على بوابة عجمان للبيانات المفتوحة ({main})، "
-                f"وبيانات المنطقة الحرة حتى {fz}." if lang == "ar" else
-                f"Up to date: mainland figures match the latest month published on the official Ajman Open Data "
-                f"portal ({main}, checked {_ago(official['checked'])}). Free Zone figures run to {fz}.")
+        text = (f"البيانات محدّثة: أرقام الدائرة تطابق آخر شهر منشور على بوابة عجمان للبيانات المفتوحة ({main})." if lang == "ar" else
+                f"Up to date: DED figures match the latest month published on the official Ajman Open Data "
+                f"portal ({main}, checked {_ago(official['checked'])}).")
     elif official:
         colour = GOLD_DARK
         newer = month_label(official["portal_latest"], lang)
         text = (f"البوابة الرسمية لديها بيانات أحدث ({newer}) من راصد ({main}). شغّل المزامنة للتحديث." if lang == "ar" else
-                f"The official portal has newer mainland data ({newer}) than RASED ({main}). Run Sync to update.")
+                f"The official portal has newer DED data ({newer}) than RASED ({main}). Run Sync to update.")
     else:
         colour = MUTED
-        text = (f"أحدث البيانات: البر الرئيسي {main}، المنطقة الحرة {fz}." if lang == "ar" else
-                f"Latest data: mainland {main}, Free Zone {fz}. The official portal could not be checked just now.")
+        text = (f"أحدث بيانات الدائرة: {main}. تعذّر فحص البوابة الرسمية حالياً." if lang == "ar" else
+                f"Latest DED data: {main}. The official portal could not be checked just now.")
     st.markdown(f'<div class="r-fresh"><span class="r-ds-dot" style="background:{colour}"></span>{escape(text)}</div>',
                 unsafe_allow_html=True)
 
@@ -265,8 +264,8 @@ _ALERT_AR = [
      lambda m: f"التغير السنوي {sig(m[1] + '%')} خارج النطاق التاريخي المعتاد (بين المئين الخامس والخامس والتسعين)."),
     (r"Latest complete month is outside the seasonal-naive approximate 80% band\.",
      lambda m: "آخر شهر مكتمل خارج النطاق الموسمي المتوقع (نحو 80%)."),
-    (r"Virtual-office share changed ([+-]?[\d.,]+) percentage points in six months\.",
-     lambda m: f"تغيرت حصة المكاتب الافتراضية {sig(m[1])} نقطة مئوية خلال ستة أشهر."),
+    (r"Share of new registrations changed ([+-]?[\d.,]+) percentage points in six months\.",
+     lambda m: f"تغيرت حصته من التسجيلات الجديدة {sig(m[1])} نقطة مئوية خلال ستة أشهر."),
     (r"Renewal rate is ([\d.,]+) points below its previous three-year mean\.",
      lambda m: f"معدل التجديد أقل بـ {m[1]} نقطة من متوسطه في السنوات الثلاث السابقة."),
     (r"^([+-]?[\d.,]+)% to ([+-]?[\d.,]+)% YoY$", lambda m: f"{sig(m[1] + '%')} إلى {sig(m[2] + '%')} سنوياً"),

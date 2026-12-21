@@ -19,7 +19,6 @@ from labels import TITLES, TITLES_AR
 PC = ch.CHART_CONFIG
 LEVEL_AR = {"high": "مرتفع", "moderate": "متوسط", "low": "منخفض"}       # خطر (risk), masculine
 COMP_AR = {"high": "مرتفعة", "moderate": "متوسطة", "low": "منخفضة"}       # منافسة (competition), feminine
-ZONES = {"Mainland": "البر الرئيسي", "Free Zone": "المنطقة الحرة"}
 SIZES = {"Micro (1–5)": "متناهية الصغر (1–5)", "Small (6–20)": "صغيرة (6–20)", "Medium (21–100)": "متوسطة (21–100)"}
 
 
@@ -53,8 +52,8 @@ def _competition(n):
 # ------------------------------------------------------------------ Opportunities
 def opportunities(lang):
     _title("opportunities")
-    st.caption(tr("Based on public licence data from Ajman DED and Ajman Free Zone, updated automatically.",
-                  "مبني على بيانات الرخص العامة من دائرة التنمية الاقتصادية والمنطقة الحرة في عجمان، ويُحدّث تلقائياً."))
+    st.caption(tr("Based on public licence data from Ajman DED (businesses outside free zones), updated automatically.",
+                  "مبني على بيانات الرخص العامة من دائرة التنمية الاقتصادية في عجمان (المنشآت خارج المناطق الحرة)، ويُحدّث تلقائياً."))
     act = be.group_differences("activity")["table"]
     mon = _activity_monthly()
     top = act.head(4)
@@ -93,21 +92,14 @@ def opportunities(lang):
                            yanchor="bottom", font=dict(size=11, color=ch.MUTED))
         _plot(fig)
     with c2:
-        vo = be.get_series(["virtual_office_share"], start="2024-01")
-        vo = vo[~vo["is_partial"]]
-        fig = go.Figure(go.Scatter(x=ch.dt(vo["period"]), y=vo["value"], mode="lines", fill="tozeroy",
-                                   line=dict(color=ch.GOLD, width=3, shape="spline"),
-                                   fillcolor="rgba(182,138,53,0.15)", hovertemplate="%{y:.0f}%"))
-        ch.style(fig, tr("Most new Free Zone firms now start with a virtual office",
-                         "معظم الشركات الجديدة في المنطقة الحرة تبدأ الآن بمكتب افتراضي"),
-                 tr("Share of new Free Zone registrations using a virtual office",
-                    "نسبة التسجيلات الجديدة في المنطقة الحرة التي تستخدم مكتباً افتراضياً"), 430, legend=False)
-        fig.update_yaxes(ticksuffix="%", range=[0, 70])
-        _plot(fig)
-    zone = be.get_series(["new_reg_total"], group_type="zone", start="2024-01")
-    _plot(ch.registrations_chart(zone, tr("Mainland or Free Zone? Free Zone is growing faster in 2026",
-                                          "البر الرئيسي أم المنطقة الحرة؟ المنطقة الحرة تنمو أسرع في 2026"),
-                                 tr("New business registrations per month", "تسجيلات الأعمال الجديدة شهرياً"),
+        lt = be.group_differences("licence_type")
+        _plot(ch.bar_change(lt["table"], tr("Which licence types are holding up", "أي أنواع الرخص تصمد أكثر"),
+                            ui.group_finding(lt), height=430))
+    types = be.get_series(["new_reg_total"], group_type="licence_type", start="2024-01")
+    types = types[types["group"] != "Other"]
+    _plot(ch.registrations_chart(types, tr("New business registrations per month, by licence type",
+                                           "تسجيلات الأعمال الجديدة شهرياً حسب نوع الرخصة"),
+                                 tr("DED licences outside free zones", "رخص الدائرة خارج المناطق الحرة"),
                                  height=380))
 
 
@@ -138,26 +130,28 @@ def watchouts(lang):
         _plot(fig)
     ui.section(tr("What to keep in mind", "ما ينبغي مراعاته"))
     a, b, c = st.columns(3, gap="large")
-    a.markdown(tr("**Current outlook.** Mainland activity slowed after the regional disruption that began in March 2026. "
-                  "The central scenario expects a gradual recovery over the next 6 to 12 months. The Free Zone has held up.",
-                  "**الوضع الحالي.** تباطأ نشاط البر الرئيسي بعد الاضطراب الإقليمي الذي بدأ في مارس 2026. "
-                  "ويتوقع السيناريو الأوسط تعافياً تدريجياً خلال 6 إلى 12 شهراً. وحافظت المنطقة الحرة على أدائها."))
+    a.markdown(tr("**Current outlook.** New business registrations slowed after the regional disruption that began in "
+                  "March 2026. The central scenario expects a gradual recovery over the next 6 to 12 months.",
+                  "**الوضع الحالي.** تباطأت تسجيلات الأعمال الجديدة بعد الاضطراب الإقليمي الذي بدأ في مارس 2026. "
+                  "ويتوقع السيناريو الأوسط تعافياً تدريجياً خلال 6 إلى 12 شهراً."))
     b.markdown(tr("**Timing.** Ramadan, Eid, July and August are the slowest months. Plan launch dates and cash flow "
                   "around them.",
                   "**التوقيت.** رمضان والعيد ويوليو وأغسطس هي الأشهر الأبطأ. خطّط لموعد الافتتاح والسيولة على هذا الأساس."))
-    c.markdown(tr("**Costs and renewals.** Virtual offices keep fixed costs low. Budget for the annual licence renewal; "
-                  "DED sends reminders and sometimes offers instalments.",
-                  "**التكاليف والتجديد.** المكاتب الافتراضية تُبقي التكاليف الثابتة منخفضة. خصّص ميزانية للتجديد السنوي "
+    c.markdown(tr("**Costs and renewals.** Keep fixed costs flexible while demand recovers. Budget for the annual licence "
+                  "renewal; DED sends reminders and sometimes offers instalments.",
+                  "**التكاليف والتجديد.** حافظ على مرونة التكاليف الثابتة حتى يتعافى الطلب. خصّص ميزانية للتجديد السنوي "
                   "للرخصة؛ ترسل الدائرة رسائل تذكير وتتيح التقسيط أحياناً."))
     st.caption(tr("Indicative, based on public data. Not financial advice.",
                   "استرشادي، مبني على بيانات عامة. ليس نصيحة مالية."))
 
 
-def _vo_share():
-    """Latest full-month virtual-office share of Free Zone registrations, from the data."""
-    vo = be.get_series(["virtual_office_share"])
-    vo = vo[~vo["is_partial"]].sort_values("period")
-    return round(float(vo["value"].iloc[-1]), 1) if not vo.empty else None
+def _all_change():
+    """All new registrations in Ajman, H1 2026 vs H1 2025 (%)."""
+    tot = be.get_series(["new_reg_total"], start="2025-01")
+    tot = tot[~tot["is_partial"]]
+    h25 = tot[tot["period"].between("2025-01", "2025-06")]["value"].sum()
+    h26 = tot[tot["period"].between("2026-01", "2026-06")]["value"].sum()
+    return round(float((h26 / h25 - 1) * 100), 1) if h25 else None
 
 
 # ------------------------------------------------------------------ Advisor
@@ -169,12 +163,11 @@ def advisor(lang):
     pick = next((i for i, a in enumerate(acts) if "restaurant" in a.lower() or "trading" in a.lower()), 0)
     res_key = f"inv_res_{cur_lang()}"  # one answer per language, so switching language never shows the other one
     with st.form("advisor", border=False):
-        c1, c2, c3, c4 = st.columns(4)
+        c1, c2, c4 = st.columns(3)
         activity = c1.selectbox(tr("Business activity", "النشاط التجاري"), acts, index=pick, format_func=name)
         # default to a named area (sorting in Arabic would otherwise put "Other" first)
         first_area = areas.index(min((a for a in areas if a not in ("Other", "Unknown")), default=areas[0]))
         area = c2.selectbox(tr("Area", "المنطقة"), areas, index=first_area, format_func=name)
-        zone = c3.selectbox(tr("Setup", "مكان التأسيس"), list(ZONES), format_func=lambda z: ZONES[z] if is_ar() else z)
         size = c4.selectbox(tr("Size", "الحجم"), list(SIZES), format_func=lambda z: SIZES[z] if is_ar() else z)
         notes = st.text_area(tr("Your plans (optional)", "خططك (اختياري)"),
                              tr("Family restaurant, 40 seats, delivery focus", "مطعم عائلي، 40 مقعداً، مع تركيز على التوصيل"),
@@ -187,7 +180,6 @@ def advisor(lang):
     if go_:
         act = be.group_differences("activity")["table"].set_index("group")
         ar = be.group_differences("area")["table"].set_index("group")
-        zt = be.group_differences("zone")["table"].set_index("group")
         mon = _activity_monthly()
         area_df = be.get_series(["new_reg_total"], group_type="area")
         area_12 = int(area_df[(area_df["group"] == area) & ~area_df["is_partial"]].sort_values("period")["value"].tail(12).sum())
@@ -196,9 +188,8 @@ def advisor(lang):
         facts = {"sector_growth_pct": float(act.loc[activity, "change_pct"]) if activity in act.index else None,
                  "area_growth_pct": float(ar.loc[area, "change_pct"]) if area in ar.index else None,
                  "new_businesses_all_sectors_in_area_last_12_months": area_12, "competition_level": _competition(area_12 * 0.6),
-                 "zone_change_pct": float(zt.loc[zone, "change_pct"]) if zone in zt.index else None,
-                 "virtual_office_share_fz_pct": _vo_share(),
-                 "source": "Ajman DED & Free Zone data, H1 2026 vs H1 2025 (activity and area figures are mainland only)"}
+                 "all_registrations_change_pct": _all_change(),
+                 "source": "Ajman DED licence data (outside free zones), H1 2026 vs H1 2025"}
         if activity in act.index:  # where this sector sits, so a fall is read against the whole market
             facts["sector_rank_by_change"] = f"{list(act.index).index(activity) + 1} of {len(act)} sectors"
             facts["sectors_that_fell_h1_2026"] = f"{int((act['change_pct'] < 0).sum())} of {len(act)}"
@@ -211,15 +202,13 @@ def advisor(lang):
                 "same_activity_licences_in_ajman (same register)": comp["ajman"],
                 "new_licences_in_this_activity_last_12_months_ajman": new_12,
                 "usual_licence_type": f"{comp['licence_type']} ({comp['licence_type_share']}% of this activity)"})
-        profile = {"activity": activity, "area": area, "zone": zone, "size": size, "notes": notes}
+        profile = {"activity": activity, "area": area, "size": size, "notes": notes}
         if is_ar():  # official Arabic names, so an Arabic answer uses the register's spelling
-            profile.update(activity_ar=name_ar(activity), area_ar=name_ar(area), zone_ar=ZONES.get(zone, zone))
+            profile.update(activity_ar=name_ar(activity), area_ar=name_ar(area))
         with st.spinner(tr("Building your outlook", "جارٍ إعداد توقعاتك")):
             res = ai.advise("investor", facts, profile, cur_lang())
-        st.session_state[res_key] = (activity, area, zone, facts, res,
-                                     mon[mon["group"] == activity].sort_values("period"), comp)
-    saved = st.session_state[res_key]
-    activity, area, zone, facts, res, s, comp = saved if len(saved) == 7 else (*saved, None)
+        st.session_state[res_key] = (activity, area, facts, res, mon[mon["group"] == activity].sort_values("period"), comp)
+    activity, area, facts, res, s, comp = st.session_state[res_key]
     a_n, r_n = name(activity), name(area)
 
     m1, m2, m3 = st.columns(3)

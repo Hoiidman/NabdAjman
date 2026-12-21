@@ -2,7 +2,7 @@
 
 - lang() reads this visitor's own choice from session state, so two visitors never share a language.
 - tr(en, ar) picks the text for the current language; the English stays next to the Arabic in the code.
-- name(x) translates data names (areas, activities, licence types, zones, scenarios) for display only.
+- name(x) translates data names (areas, activities, licence types, scenarios) for display only.
   Data keeps its English values, which the app uses for lookups.
 
 Area, activity, licence-type and legal-form names are the official Arabic spellings from DED's public
@@ -23,16 +23,10 @@ MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 # stays in front; Arabic chart text gets a right-to-left base, since Plotly draws SVG text left-to-right.
 LRE, RLE, PDF = "‪", "‫", "‬"
 
-# names that are not on the DED register: zones, Free Zone categories, scenarios and a few labels
+# names that are not on the DED register: licence types, scenarios and a few labels
 FIXED = {
-    "Mainland": "البر الرئيسي", "Free Zone": "المنطقة الحرة", "Other": "أخرى", "Unknown": "غير معروف",
-    "All Ajman": "عجمان كلها", "Ajman": "عجمان", "Total": "الإجمالي",
-    "Virtual Office": "مكتب افتراضي", "Office": "مكتب", "Flexi Desk": "مكتب مرن",
-    # Free Zone licence types and legal forms (Ajman Free Zone)
-    "Free Lancer": "عمل حر", "Services": "خدمات", "Commercial": "تجارية", "E-Commerce": "تجارة إلكترونية",
-    "General Trading": "تجارة عامة", "Industrial": "صناعية", "Professional": "مهنية",
-    "Sole Proprietor": "مؤسسة فردية", "Free Zone Company - F.Z.C": "شركة منطقة حرة (ش.م.ح)",
-    "Free Zone Entity - F.Z.E": "مؤسسة منطقة حرة (م.م.ح)",
+    "Other": "أخرى", "Unknown": "غير معروف", "All Ajman": "عجمان كلها", "Ajman": "عجمان", "Total": "الإجمالي",
+    "Commercial": "تجارية", "General Trading": "تجارة عامة", "Industrial": "صناعية", "Professional": "مهنية",
 }
 
 
@@ -75,7 +69,7 @@ def name_ar(x) -> str:
     s = str(x)
     if s in FIXED:
         return FIXED[s]
-    if ": " in s:  # 'Free Zone: Commercial', 'Mainland: Professional'
+    if ": " in s:  # a prefixed group name, e.g. "Ajman: Professional"
         a, b = s.split(": ", 1)
         return f"{name_ar(a)}: {name_ar(b)}"
     return _register().get(_norm(s)) or s

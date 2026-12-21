@@ -14,6 +14,7 @@ MODEL = "claude-haiku-5-5"  # fastest model for live demo answers; on refusal/er
 
 SYSTEM = (
     "You are RASED, an economic early-warning analyst for Ajman's Department of Economic Development. "
+    "RASED covers DED-licensed (non free zone) businesses only; never discuss or recommend free zones. "
     "Use only the facts in FACTS_JSON. Quote numbers exactly with their source and period. "
     "If a fact is missing, say so. Licence data is not GDP or FDI; call it a 'licence-implied activity signal'. "
     "Give suggestions as options with trade-offs, not orders. Use neutral language on regional events "
@@ -84,15 +85,15 @@ def _template(mode: str, facts: dict, profile: dict | None, lang: str) -> tuple[
     if mode == "investor" and lang == "ar":
         return _template_investor_ar(f, profile or {}, c), cited
     if mode == "gov_actions" and lang == "ar":
-        return _template_gov_ar(c), cited
+        return _template_gov_ar(f, c), cited
 
     if mode == "investor":
         p = profile or {}
-        act, area, zone = p.get("activity", "your activity"), p.get("area", "your area"), p.get("zone", "Mainland")
+        act, area = p.get("activity", "your activity"), p.get("area", "your area")
         g = c("sector_growth_pct", f"{act} growth (H1 2026 vs H1 2025, %)")
         comp = c("new_businesses_all_sectors_in_area_last_12_months", f"New businesses of all kinds in {area} (last 12 months)")
         lvl = f.get("competition_level", "moderate")
-        zone_note = c("zone_change_pct", f"{zone} registrations change (H1 2026, %)")
+        all_note = c("all_registrations_change_pct", "All new registrations in Ajman change (H1 2026, %)")
         growing = (f.get("sector_growth_pct") or 0) >= 0
         fell, n_sec = (str(f.get("sectors_that_fell_h1_2026", "")).split(" of ") + [""])[:2]
         rank = str(f.get("sector_rank_by_change", "")).split(" of ")[0]
@@ -112,15 +113,15 @@ def _template(mode: str, facts: dict, profile: dict | None, lang: str) -> tuple[
         else:
             competition = f"{comp} new businesses registered in {area} over the last 12 months, which means {lvl} competition. "
         text = (
-            f"#### {act} in {area}, {zone}\n\n"
+            f"#### {act} in {area}\n\n"
             f"{act} registrations changed {g}% in the first half of 2026 compared with a year earlier, "
             f"{trend}. "
             f"{competition}"
-            f"{zone} registrations as a whole changed {zone_note}% over the same period.\n\n"
-            f"The main risk is that the regional disruption since March 2026 is still holding back mainland demand. "
+            f"New registrations across Ajman changed {all_note}% over the same period.\n\n"
+            f"The main risk is that the regional disruption since March 2026 is still holding back demand. "
             f"Ramadan, Eid and the summer months are usually slower for new registrations.\n\n"
             f"What you could do:\n\n"
-            f"1. {'Consider a Free Zone virtual-office setup to keep fixed costs low while demand recovers' if zone == 'Mainland' else 'Start with a flexi-desk or virtual office' + (f', as {f["virtual_office_share_fz_pct"]:.0f}% of new Free Zone firms now do' if f.get('virtual_office_share_fz_pct') else '')}.\n"
+            f"1. Keep fixed costs low while demand recovers, for example with smaller first premises or shared space.\n"
             f"2. {'Look for a spot in ' + area + ' with fewer direct competitors nearby' if lvl == 'high' else area + ' still has room for new entrants, so opening early helps'}.\n"
             f"3. Open outside Ramadan and keep cash aside for the slow summer months.\n\n"
             f"Indicative, based on public data. Not financial advice."
@@ -130,18 +131,21 @@ def _template(mode: str, facts: dict, profile: dict | None, lang: str) -> tuple[
     if mode == "gov_actions":
         rr = c("renewal_rate", "Renewal rate 2025 (%)")
         lever = c("retained_per_pt", "Businesses retained per +1 pt renewal")
-        vo = c("virtual_office_share", "Virtual-office share of FZ registrations (%)")
-        ml = c("mainland_change_pct", "Mainland registrations H1 2026 vs H1 2025 (%)")
+        ml = c("registrations_change_pct", "New registrations H1 2026 vs H1 2025 (%)")
+        weak = f.get("weakest_sector", "the weakest sectors")
+        wk = c("weakest_sector_change_pct", f"{weak} H1 2026 vs H1 2025 (%)")
+        best = f.get("best_measured_action")
+        proof = (f" In Ajman, {best} has the best measured effect so far in the response ledger." if best else "")
         text = (
             f"1. **Protect renewals.** This has the largest effect. The renewal rate is {rr}%, and each extra point "
             f"keeps about {lever} businesses. Targeted reminders, fee instalments and calls 30 days before expiry "
-            "would help. Track the monthly renewal rate against the 95.3% target.\n"
-            f"2. **Support the mainland recovery.** Mainland registrations changed {ml}% in the first half of 2026. "
+            f"would help. Track the monthly renewal rate against the 95.3% target.{proof}\n"
+            f"2. **Support the recovery in new registrations.** New registrations changed {ml}% in the first half of 2026. "
             "Extending the fee and fine waivers by 3 months and fast-tracking SME licences are two options. "
-            "Track monthly mainland registrations against scenario B.\n"
-            f"3. **Turn virtual offices into physical premises.** Virtual offices are {vo}% of new Free Zone "
-            "registrations, which means a smaller local footprint. Rent incentives or co-working bundles could "
-            "encourage firms to move. Track the virtual-office share and these firms' renewal rate.\n\n"
+            "Track monthly registrations against scenario B.\n"
+            f"3. **Target the hardest-hit sector.** {weak} changed {wk}% over the same period. Sector outreach and "
+            "instalment plans could slow the fall. Record the response in the ledger so its effect is measured "
+            "against comparable sectors.\n\n"
             "These are options for DED to weigh, each with costs. Licence data is a signal, not GDP."
         )
         return text, cited
@@ -170,9 +174,8 @@ def _template_investor_ar(f: dict, p: dict, c) -> str:
     """Arabic fallback for the investor advisor (used when Claude is unavailable)."""
     act = p.get("activity_ar") or p.get("activity", "نشاطك")
     area = p.get("area_ar") or p.get("area", "منطقتك")
-    zone = p.get("zone_ar") or ("المنطقة الحرة" if p.get("zone") == "Free Zone" else "البر الرئيسي")
     g = c("sector_growth_pct", f"نمو {act} (النصف الأول 2026 مقارنة بـ 2025، %)")
-    zone_note = c("zone_change_pct", f"تغير تسجيلات {zone} (النصف الأول 2026، %)")
+    all_note = c("all_registrations_change_pct", "تغير جميع التسجيلات الجديدة في عجمان (النصف الأول 2026، %)")
     lvl = {"high": "مرتفع", "moderate": "متوسط", "low": "منخفض"}.get(f.get("competition_level"), "متوسط")
     growing = (f.get("sector_growth_pct") or 0) >= 0
     fell, n_sec = (str(f.get("sectors_that_fell_h1_2026", "")).split(" of ") + [""])[:2]
@@ -195,18 +198,15 @@ def _template_investor_ar(f: dict, p: dict, c) -> str:
     else:
         n = c("new_businesses_all_sectors_in_area_last_12_months", f"المنشآت الجديدة في {area} (آخر 12 شهراً)")
         competition = f"سُجلت {_count_ar(n, 'منشأة جديدة', 'منشآت جديدة')} في {area} خلال آخر 12 شهراً، والمنافسة {lvl}. "
-    vo = f.get("virtual_office_share_fz_pct")
-    first = ("فكّر في مكتب افتراضي في المنطقة الحرة لإبقاء التكاليف الثابتة منخفضة حتى يتعافى الطلب"
-             if p.get("zone", "Mainland") == "Mainland" else
-             "ابدأ بمكتب مرن أو افتراضي" + (f"، كما تفعل {vo:.0f}% من الشركات الجديدة في المنطقة الحرة" if vo else ""))
+    first = "أبقِ التكاليف الثابتة منخفضة حتى يتعافى الطلب، مثلاً بمقر أول أصغر أو مساحة مشتركة"
     second = (f"ابحث عن موقع في {area} بعدد أقل من المنافسين المباشرين" if lvl == "مرتفع"
               else f"ما زال في {area} متسع لمنشآت جديدة، والافتتاح المبكر يساعد")
     return (
-        f"#### {act} في {area}، {zone}\n\n"
+        f"#### {act} في {area}\n\n"
         f"تغيرت تسجيلات {act} بنسبة {LRE}{g}%{PDF} في النصف الأول من 2026 مقارنة بالعام السابق، {trend}. "
         f"{competition}"
-        f"وتغيرت تسجيلات {zone} كلها بنسبة {LRE}{zone_note}%{PDF} في الفترة نفسها.\n\n"
-        "الخطر الرئيسي أن الاضطراب الإقليمي منذ مارس 2026 ما زال يكبح الطلب في البر الرئيسي. "
+        f"وتغيرت التسجيلات الجديدة في عجمان كلها بنسبة {LRE}{all_note}%{PDF} في الفترة نفسها.\n\n"
+        "الخطر الرئيسي أن الاضطراب الإقليمي منذ مارس 2026 ما زال يكبح الطلب. "
         "وعادةً ما تكون أشهر رمضان والعيد والصيف أبطأ في التسجيلات الجديدة.\n\n"
         "ما يمكنك فعله:\n\n"
         f"1. {first}.\n"
@@ -216,22 +216,25 @@ def _template_investor_ar(f: dict, p: dict, c) -> str:
     )
 
 
-def _template_gov_ar(c) -> str:
+def _template_gov_ar(f: dict, c) -> str:
     """Arabic fallback for the government recommendations (used when Claude is unavailable)."""
     rr = c("renewal_rate", "معدل التجديد 2025 (%)")
     lever = c("retained_per_pt", "منشآت يُحتفظ بها لكل نقطة تجديد إضافية")
-    vo = c("virtual_office_share", "حصة المكاتب الافتراضية من تسجيلات المنطقة الحرة (%)")
-    ml = c("mainland_change_pct", "تسجيلات البر الرئيسي، النصف الأول 2026 مقارنة بـ 2025 (%)")
+    ml = c("registrations_change_pct", "التسجيلات الجديدة، النصف الأول 2026 مقارنة بـ 2025 (%)")
+    weak = f.get("weakest_sector_ar") or f.get("weakest_sector", "القطاعات الأضعف")
+    wk = c("weakest_sector_change_pct", f"{weak}، النصف الأول 2026 مقارنة بـ 2025 (%)")
+    best = f.get("best_measured_action_ar")
+    proof = f" وفي عجمان، حقق إجراء ({best}) أفضل أثر مُقاس حتى الآن في سجل الاستجابة." if best else ""
     return (
         f"1. **حماية التجديدات.** هذا الإجراء الأكبر أثراً. معدل التجديد {rr}%، وكل نقطة إضافية تحافظ على نحو "
         f"{lever} منشأة. تساعد رسائل التذكير الموجهة وتقسيط الرسوم والاتصال قبل 30 يوماً من الانتهاء. "
-        "يُقاس بمعدل التجديد الشهري مقابل المستهدف 95.3%.\n"
-        f"2. **دعم تعافي البر الرئيسي.** تغيرت تسجيلات البر الرئيسي بنسبة {LRE}{ml}%{PDF} في النصف الأول من 2026. "
+        f"يُقاس بمعدل التجديد الشهري مقابل المستهدف 95.3%.{proof}\n"
+        f"2. **دعم تعافي التسجيلات الجديدة.** تغيرت التسجيلات الجديدة بنسبة {LRE}{ml}%{PDF} في النصف الأول من 2026. "
         "من الخيارات تمديد الإعفاء من الرسوم والغرامات 3 أشهر وتسريع رخص المنشآت الصغيرة والمتوسطة. "
-        "يُقاس بالتسجيلات الشهرية للبر الرئيسي مقابل السيناريو ب.\n"
-        f"3. **تحويل المكاتب الافتراضية إلى مقرات فعلية.** تمثل المكاتب الافتراضية {vo}% من التسجيلات الجديدة "
-        "في المنطقة الحرة، ما يعني حضوراً محلياً أقل. قد تشجع حوافز الإيجار أو باقات العمل المشترك على الانتقال. "
-        "يُقاس بحصة المكاتب الافتراضية ومعدل تجديد هذه الشركات.\n\n"
+        "يُقاس بالتسجيلات الشهرية مقابل السيناريو ب.\n"
+        f"3. **استهداف القطاع الأكثر تضرراً.** تغيرت تسجيلات {weak} بنسبة {LRE}{wk}%{PDF} في الفترة نفسها. "
+        "قد يبطئ التواصل مع القطاع وخطط التقسيط هذا التراجع. سجّل الاستجابة في سجل الاستجابة ليُقاس أثرها "
+        "مقارنة بقطاعات مماثلة.\n\n"
         "هذه خيارات تقيّمها الدائرة، ولكل منها تكلفة. بيانات الرخص مؤشر وليست الناتج المحلي."
     )
 

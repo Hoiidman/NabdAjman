@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from core import alerts, analytics, context, store, sync
+from core import alerts, analytics, context, episodes, responses, store, sync
 from core.settings import DataUnavailable, ROOT, config
 
 load_dotenv(ROOT / ".env")
@@ -115,6 +115,45 @@ def renewal(body: Renewal):
     return analytics.simulate_renewal(body.delta_pts)
 
 
+@app.get("/v1/episodes", dependencies=[Depends(authorized)])
+def past_episodes():
+    """The three closest past stretches to the last six months, and the path that followed them."""
+    result = episodes.match()
+    result["path"] = result["path"].round(1).to_dict("records")
+    return result
+
+
+def _plain(item):
+    res = dict(item["result"])
+    series = res.pop("series", None)
+    res["series"] = series.round(1).to_dict("records") if series is not None else []
+    return {**item, "result": res}
+
+
+@app.get("/v1/responses", dependencies=[Depends(authorized)])
+def response_list():
+    """Recorded DED responses with their measured effect so far, and the summary by action type."""
+    return {"responses": [_plain(r) for r in responses.ledger()], "summary": responses.summary().to_dict("records")}
+
+
+class Response(BaseModel):
+    action: str = Field(pattern="^(" + "|".join(responses.ACTIONS) + ")$")
+    group_type: str = Field(pattern="^(total|licence_type|activity|area)$")
+    group: str = Field(max_length=150)
+    start: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    end: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    owner: str = Field(min_length=1, max_length=80)
+    note: str = Field(default="", max_length=300)
+    alert_id: str | None = Field(default=None, max_length=40)
+
+
+@app.post("/v1/responses", dependencies=[Depends(admin)])
+def response_record(body: Response):
+    item = responses.record(body.action, body.group_type, body.group, body.start, body.owner, user="api",
+                            alert_id=body.alert_id, end=body.end, note=body.note)
+    return {"id": item["id"], "baseline": item["baseline"], "backdated": item["backdated"]}
+
+
 @app.post("/v1/sync", dependencies=[Depends(admin)])
 def refresh():
     return sync.run_sync(force=True)
@@ -133,7 +172,6 @@ def external_context(month: str, sector: str | None = None):
 class Profile(BaseModel):
     activity: str = Field(max_length=150)
     area: str = Field(max_length=150)
-    zone: str = Field(default="Mainland", pattern="^(Mainland|Free Zone)$")
     notes: str = Field(default="", max_length=2000)
 
 
@@ -141,7 +179,7 @@ class Profile(BaseModel):
 def advisor(body: Profile):
     # Keep generated advice within facts computed here; do not accept caller-supplied FACTS_JSON.
     facts = {}
-    for dim, label, key in [("activity", body.activity, "sector_growth_pct"), ("zone", body.zone, "zone_change_pct")]:
+    for dim, label, key in [("activity", body.activity, "sector_growth_pct"), ("area", body.area, "area_growth_pct")]:
         table = analytics.group_differences(dim)["table"]
         match = table.loc[table["group"] == label]
         if not match.empty:

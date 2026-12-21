@@ -44,7 +44,7 @@ from labels import L  # noqa: E402
 ui.inject_css()
 be.ensure_data()  # first start on a fresh copy builds the data snapshot; no-op afterwards
 
-GOV_PAGES = ["overview", "alerts", "outlook", "actions", "sectors", "drivers", "impact", "export"]
+GOV_PAGES = ["overview", "alerts", "outlook", "actions", "responses", "sectors", "drivers", "impact", "export"]
 INV_PAGES = ["opportunities", "watchouts", "advisor"]
 
 # --- state: language and portal are toggled by buttons in the top bar (no sidebar) ---
@@ -152,7 +152,7 @@ if portal == "gov" and not st.session_state.get("gov_ok"):
 pages = GOV_PAGES if portal == "gov" else INV_PAGES
 
 # Pages as tabs across the top. Each page is a fragment: moving a slider or picking a filter reruns only
-# that page, not all eight tabs. Engine reads are cached in backend.
+# that page, not every tab. Engine reads are cached in backend.
 views = views_gov if portal == "gov" else views_inv
 
 

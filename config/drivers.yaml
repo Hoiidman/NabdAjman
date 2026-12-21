@@ -13,25 +13,26 @@
 - id: visa
   name: Visa and residency rules
   name_ar: قواعد التأشيرات والإقامة
-  hypothesis_ar: قد تتغير تفضيلات التأسيس مع خيارات الإقامة.
-  proxy_ar: حصة المكاتب الافتراضية
-  source_ar: بيانات المنطقة الحرة المجمعة
-  hypothesis: Setup preferences may shift with residency options.
-  proxy: Virtual-office share
-  source: Free Zone aggregate data
-  test: Monitor observed share; event dates are required for attribution.
-  indicator: virtual_office_share
+  hypothesis_ar: قد يتغير الطلب على الرخص المهنية مع خيارات الإقامة.
+  proxy_ar: التسجيلات الجديدة حسب نوع الرخصة
+  source_ar: بيانات الدائرة المجمعة
+  hypothesis: Demand for professional licences may shift with residency options.
+  proxy: New registrations by licence type
+  source: DED aggregate data
+  test: Monitor the professional-licence share; event dates are required for attribution.
+  indicator: new_reg_total
+  group_type: licence_type
   needs_events: true
 - id: rent
   name: Rent and real estate
   name_ar: الإيجارات والعقارات
-  hypothesis_ar: قد تشجع الإيجارات المرتفعة على المكاتب الافتراضية.
+  hypothesis_ar: قد تدفع الإيجارات المرتفعة المنشآت إلى مقرات أصغر أو إلى إمارات أخرى.
   proxy_ar: مؤشر الإيجارات
   source_ar: مطلوب مصدر رسمي لبيانات الإيجار
-  hypothesis: Higher rents may encourage virtual offices.
+  hypothesis: Higher rents may push firms to smaller premises or other emirates.
   proxy: Rental index
   source: Official rental dataset required
-  test: Compare rent changes with office mix, including lags.
+  test: Compare rent changes with registrations by area, including lags.
   indicator: rent_index
 - id: infrastructure
   name: Infrastructure

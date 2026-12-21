@@ -1,0 +1,32 @@
+# Dated, well-documented events used only to NAME past stretches that the matcher finds.
+# They are context labels, never causes: the match is computed from the registration data alone.
+- name: VAT introduced in the UAE
+  name_ar: بدء تطبيق ضريبة القيمة المضافة في الإمارات
+  start: '2018-01'
+  end: '2018-06'
+  source: UAE Federal Tax Authority
+- name: COVID-19 movement restrictions
+  name_ar: قيود الحركة بسبب كوفيد-19
+  start: '2020-03'
+  end: '2020-08'
+  source: UAE Government (u.ae)
+- name: COVID-19 recovery
+  name_ar: التعافي من كوفيد-19
+  start: '2020-09'
+  end: '2021-06'
+  source: UAE Government (u.ae)
+- name: Expo 2020 Dubai
+  name_ar: إكسبو 2020 دبي
+  start: '2021-10'
+  end: '2022-03'
+  source: Expo 2020 Dubai
+- name: UAE corporate tax takes effect
+  name_ar: بدء تطبيق ضريبة الشركات في الإمارات
+  start: '2023-06'
+  end: '2023-12'
+  source: UAE Federal Tax Authority
+- name: Regional disruption
+  name_ar: الاضطراب الإقليمي
+  start: '2026-03'
+  end: null
+  source: RASED event calendar

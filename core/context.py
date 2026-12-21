@@ -50,9 +50,10 @@ _SECTOR_WORDS = {
     "Manufacturing": "manufacturing OR factory OR industrial",
     "Professional services": "services OR consultancy",
     "Beauty & personal care": "salon OR beauty",
-    "Free Zone": "\"free zone\"",
-    "Mainland": "licences OR SMEs OR business",
-    "Virtual-office firms": "SMEs OR \"small businesses\" OR \"virtual office\"",
+    "Ajman": "licences OR SMEs OR business",
+    "Professional": "SMEs OR \"small businesses\" OR freelancers OR consultancy",
+    "Commercial": "trade OR trading OR retail OR shops",
+    "Industrial": "manufacturing OR factory OR industrial",
 }
 
 _EVENTS = [
@@ -163,9 +164,10 @@ _SECTOR_MATCH = {
     "Manufacturing": r"manufactur\w*|factor(y|ies)|industrial",
     "Professional services": r"consult\w*|professional services|accounting|legal services",
     "Beauty & personal care": r"salons?|beauty|cosmetics",
-    "Free Zone": r"free ?zones?",
-    "Mainland": r"licen[cs]es?|SMEs?|small businesses|business set-?up|DED|Department of Economic",
-    "Virtual-office firms": r"SMEs?|small businesses|virtual offices?|flexi.?desk|co-?working|renewals?",
+    "Ajman": r"licen[cs]es?|SMEs?|small businesses|business set-?up|DED|Department of Economic",
+    "Professional": r"SMEs?|small businesses|freelancers?|consult\w*|professional services|renewals?",
+    "Commercial": r"trad(e|ing)|retail|shops?|stores?",
+    "Industrial": r"manufactur\w*|factor(y|ies)|industrial",
 }
 _OFFTOPIC = re.compile(r"\b(study finds|bully\w*|children|crime|court|lawsuit|defamation|police|arrest\w*|"
                        r"passport|embassy|visa centres?|weather|rain|live streaming|cricket|football|match)\b", re.I)
@@ -292,7 +294,7 @@ def refresh_context(period: str, sector=None, include_news=False):
 
 
 if __name__ == "__main__":  # quick manual check: python -m core.context
-    for per, sec in (("2026-10", "Retail shops"), ("2026-09", "IT & e-commerce"), ("2026-06", "Mainland")):
+    for per, sec in (("2026-10", "Retail shops"), ("2026-09", "IT & e-commerce"), ("2026-06", "Ajman")):
         c = get_context(per, sec)
         print(per, sec, "| news:", len(c["news"]), c["news_source"], "| macro live:", c["macro_live"],
               "| events:", len(c["events"]))

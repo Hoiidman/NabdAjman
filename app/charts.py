@@ -134,9 +134,10 @@ def add_shock(fig: go.Figure, end: str = "2027-12", label: str | None = None) ->
 
 
 def registrations_chart(df: pd.DataFrame, title: str, subtitle: str = "", height: int = 400) -> go.Figure:
-    """df: rows of get_series for zone groups (group = Mainland / Free Zone)."""
+    """df: rows of get_series, one line per group (licence types, or the Ajman total)."""
     fig = go.Figure()
-    colors = {"Free Zone": GOLD, "Mainland": BLACK}
+    colors = {"Professional": GOLD, "Commercial": BLACK, "Industrial": GREEN, "Ajman": BLACK}
+    ends = []
     for g, d in df.groupby("group", sort=False):
         d = d.sort_values("period")
         full = d[~d["is_partial"]]  # partial month left out: it looks like a crash to non-experts
@@ -161,8 +162,19 @@ def registrations_chart(df: pd.DataFrame, title: str, subtitle: str = "", height
             h1 = tr(f"{chg:+.0f}% H1 2026", rtl(f"{sig(f'{chg:+.0f}%')} النصف الأول 2026"))
         lab = f"<b>{name(g)}</b>" + (f"<br><span style='color:{GREEN_TXT if chg >= 0 else RED_TXT}'>{h1}</span>"
                                      if chg is not None else "")
-        fig.add_annotation(x=x.iloc[-1], y=v[-1], text=lab, showarrow=False, xanchor="left", xshift=8,
-                           align="left", font=dict(size=11 if is_mobile() else 13, color=c))
+        ends.append(dict(x=x.iloc[-1], y=float(v[-1]), text=lab, color=c))
+    # end labels are two lines tall: push apart labels whose lines end close together
+    ends.sort(key=lambda e: e["y"])
+    top = max([e["y"] for e in ends] + [1])
+    shifts = [0.0] * len(ends)
+    for i in range(1, len(ends)):
+        gap = (ends[i]["y"] - ends[i - 1]["y"]) / top * (height - 140) + shifts[i] - shifts[i - 1]
+        if gap < 34:
+            shifts[i] += (34 - gap) / 2
+            shifts[i - 1] -= (34 - gap) / 2
+    for e, dy in zip(ends, shifts):
+        fig.add_annotation(x=e["x"], y=e["y"], text=e["text"], showarrow=False, xanchor="left", xshift=8, yshift=dy,
+                           align="left", font=dict(size=11 if is_mobile() else 13, color=e["color"]))
     add_shock(fig, end=df[~df["is_partial"]]["period"].max())
     style(fig, title, subtitle, height, legend=False)
     fig.update_layout(margin=dict(r=(104 if is_ar() else 84) if is_mobile() else (150 if is_ar() else 110)))
@@ -225,6 +237,57 @@ def alert_chart(s: pd.DataFrame, period: str, color: str, unit: str = "") -> go.
     fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), hovermode="closest")
     if unit == "%":
         fig.update_yaxes(ticksuffix="%")
+    return fig
+
+
+def response_chart(series: pd.DataFrame, start: str, end: str | None = None, height: int = 300) -> go.Figure:
+    """Actual registrations against the frozen baseline, with the measured period shaded."""
+    d = series.dropna(subset=["actual"]).sort_values("period")
+    x = dt(d["period"])
+    fig = go.Figure()
+    e = series.dropna(subset=["expected"])
+    fig.add_trace(go.Scatter(x=dt(e["period"]), y=e["expected"], name=tr("Expected without the action", "المتوقع دون الإجراء"),
+                             mode="lines", line=dict(color=GOLD, width=2.5, dash="dash", shape="spline"),
+                             hovertemplate="%{y:,.0f}"))
+    fig.add_trace(go.Scatter(x=x, y=d["value"] if "value" in d else d["actual"], name=tr("Actual", "الفعلي"),
+                             mode="lines", line=dict(color=BLACK, width=3, shape="spline"), hovertemplate="%{y:,.0f}"))
+    x0 = dt([start]).iloc[0]
+    last = d["period"].max() if not d.empty else start
+    x1 = dt([min(end or last, last)]).iloc[0] + pd.DateOffset(days=27)
+    if x1 > x0:
+        fig.add_vrect(x0=x0, x1=x1, fillcolor=GOLD_LIGHT, opacity=0.45, line_width=0, layer="below")
+    fig.add_vline(x=x0, line=dict(color=GOLD_DARK, width=1.5, dash="dot"))
+    fig.add_annotation(x=x0, y=1, yref="paper", text=tr("action starts", "بدء الإجراء"), showarrow=False,
+                       xanchor="left", yanchor="top", xshift=4, font=dict(size=11, color=GOLD_DARK))
+    style(fig, "", "", height, legend=True)
+    fig.update_layout(margin=dict(l=10, r=10, t=30, b=10))
+    fig.update_yaxes(tickformat=",", rangemode="tozero")
+    return fig
+
+
+def episodes_chart(result: dict, labels: list[str], title: str, subtitle: str, height: int = 380) -> go.Figure:
+    """'Then and now': year-on-year change around each matched stretch, aligned on the stretch's last month."""
+    window = len(result["now_yoy_pct"])
+    fig = go.Figure()
+    cols = [GOLD, GREEN, GOLD_DARK]
+    for m, lab, c in zip(result["matches"], labels, cols):
+        ys = m["then_yoy_pct"]
+        xs = list(range(-window + 1, -window + 1 + len(ys)))
+        fig.add_trace(go.Scatter(x=xs, y=ys, name=lab, mode="lines", line=dict(color=c, width=2, shape="spline"),
+                                 hovertemplate="%{y:+.0f}%"))
+    now = result["now_yoy_pct"]
+    fig.add_trace(go.Scatter(x=list(range(-window + 1, 1)), y=now, name=tr("Now", "الآن"), mode="lines+markers",
+                             line=dict(color=BLACK, width=4, shape="spline"), marker=dict(size=6),
+                             hovertemplate="%{y:+.0f}%"))
+    fig.add_hline(y=0, line=dict(color=GREY, width=1))
+    fig.add_vline(x=0, line=dict(color=MUTED, width=1, dash="dot"))
+    fig.add_annotation(x=0, y=1, yref="paper", text=tr("today", "اليوم"), showarrow=False, xanchor="left",
+                       yanchor="top", xshift=4, font=dict(size=11, color=MUTED))
+    style(fig, title, subtitle, height)
+    fig.update_xaxes(title=dict(text=tr("Months from the end of the stretch", "أشهر من نهاية الفترة"), standoff=6),
+                     dtick=3, zeroline=False)
+    fig.update_layout(legend_y=-0.24, margin_b=fig.layout.margin.b + 40, height=height + 40)  # legend below axis title
+    fig.update_yaxes(ticksuffix="%", title=None)
     return fig
 
 

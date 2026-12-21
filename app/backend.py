@@ -202,10 +202,10 @@ def _official_check(our_latest: str) -> dict:
 
 
 def official_check() -> dict | None:
-    """Compares our mainland series with the official portal. None if the portal can't be reached."""
+    """Compares our DED series with the official portal. None if the portal can't be reached."""
     try:
         cat = get_catalog().set_index("id")
-        return _official_check(str(cat.loc["new_reg_mainland", "last_period"]))
+        return _official_check(str(cat.loc["new_reg_total", "last_period"]))
     except Exception:  # noqa: BLE001 - offline or portal down: say so, don't block the page
         return None
 
@@ -290,3 +290,60 @@ def run_sync(force=False):
 
 def export(ids, group_type=None, start=None, end=None, fmt="json"):  # not cached: writes the audit log
     return _call("export", list(ids), group_type, start, end, fmt)
+
+
+# ---------------------------------------------------------------- new features (real engine only; no mock data)
+@st.cache_data(ttl=_DAY, show_spinner=False)
+def _episodes(v):
+    from core import episodes
+    return episodes.match()
+
+
+def get_episodes() -> dict | None:
+    """Past-episode matching (core/episodes.py). None when the history can't support a match."""
+    if use_mocks():
+        return None
+    try:
+        return _episodes(data_version())
+    except Exception:  # noqa: BLE001 - optional panel: the page explains it is unavailable
+        return None
+
+
+def closest_scenario(result: dict, forecast: pd.DataFrame) -> dict:
+    from core import episodes
+    return episodes.closest_scenario(result, forecast)
+
+
+def _ledger_version() -> str:
+    try:
+        from core.settings import data_dir
+        return str((data_dir() / "cache" / "responses.json").stat().st_mtime_ns)
+    except OSError:
+        return "none"
+
+
+@st.cache_data(ttl=_DAY, show_spinner=False)
+def _ledger(v, lv):
+    from core import responses
+    return responses.ledger(), responses.summary()
+
+
+def response_ledger():
+    """(records with results, summary by action type). Empty when the engine is unavailable."""
+    if use_mocks():
+        return [], pd.DataFrame(columns=["action", "uses", "worked", "avg_effect_pct"])
+    try:
+        return _ledger(data_version(), _ledger_version())
+    except Exception:  # noqa: BLE001
+        return [], pd.DataFrame(columns=["action", "uses", "worked", "avg_effect_pct"])
+
+
+def record_response(**kwargs) -> dict:
+    """Raises ValueError / DataUnavailable with a readable message; the page shows it."""
+    from core import responses
+    return responses.record(**kwargs)
+
+
+def withdraw_response(rid: str, user: str, reason: str) -> None:
+    from core import responses
+    responses.withdraw(rid, user, reason)

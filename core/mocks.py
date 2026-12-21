@@ -11,7 +11,6 @@ from datetime import datetime, timedelta
 import numpy as np
 import pandas as pd
 
-SRC_FZ = "Ajman Free Zone (organisers file)"
 SRC_DED = "Ajman DED open data"
 SRC_DED_ANNUAL = "DED annual (organisers file)"
 
@@ -45,23 +44,15 @@ def _monthly_total(kind: str) -> pd.Series:
             if s >= "2026-03":
                 months_in = (p - pd.Period("2026-03", "M")).n
                 v *= 0.54 + min(months_in, 8) * 0.012
-        else:
-            v = 760 * (1.10 ** (i / 12))
-            if s >= "2026-01":
-                v *= 1.0
         v *= _RAMADAN.get(s, 1.0) * _HIGH.get(s[5:], 1.0)
         v *= 1 + rng.normal(0, 0.035)
         vals.append(round(v))
     ser = pd.Series(vals, index=[str(p) for p in _MONTHS], dtype=float)
-    if kind == "fz":
-        ser[PARTIAL] = 379
-    else:
-        ser[PARTIAL] = 262
+    ser[PARTIAL] = 262
     return ser
 
 
 _MAIN = _monthly_total("mainland")
-_FZ = _monthly_total("fz")
 
 
 def _row(period, ind, gtype, group, value, unit, source, freq="M", partial=False):
@@ -74,23 +65,10 @@ def _build_rows() -> pd.DataFrame:
     rows = []
     for p in _MAIN.index:
         part = p == PARTIAL
-        m, f = _MAIN[p], _FZ[p]
-        rows.append(_row(p, "new_reg_mainland", "total", "Ajman", m, "registrations", SRC_DED, partial=part))
-        rows.append(_row(p, "new_reg_fz", "total", "Ajman", f, "registrations", SRC_FZ, partial=part))
-        rows.append(_row(p, "new_reg_total", "total", "Ajman", m + f, "registrations", SRC_DED, partial=part))
-        rows.append(_row(p, "new_reg_total", "zone", "Mainland", m, "registrations", SRC_DED, partial=part))
-        rows.append(_row(p, "new_reg_total", "zone", "Free Zone", f, "registrations", SRC_FZ, partial=part))
-        # virtual office share (FZ): ~35% Jan-2025 -> ~59% Jun-2026
-        i = (pd.Period(p, "M") - pd.Period("2025-01", "M")).n
-        share = 0.30 + 0.002 * max(i + 24, 0) if i < 0 else min(0.35 + i * 0.0141, 0.61)
-        share = round(share * 100, 1)
-        rows.append(_row(p, "virtual_office_share", "total", "Free Zone", share, "%", SRC_FZ, partial=part))
-        # facility mix for FZ
-        rest = 100 - share
-        for fac, w in [("Virtual office", None), ("Flexi desk", 0.42), ("Office", 0.33),
-                       ("Warehouse", 0.15), ("Land", 0.10)]:
-            val = share if w is None else rest * w
-            rows.append(_row(p, "new_reg_fz", "facility", fac, round(f * val / 100), "registrations", SRC_FZ, partial=part))
+        m = _MAIN[p]
+        rows.append(_row(p, "new_reg_total", "total", "Ajman", m, "registrations", SRC_DED, partial=part))
+        for kind, w in [("Professional", 0.55), ("Commercial", 0.40), ("Industrial", 0.03), ("Other", 0.02)]:
+            rows.append(_row(p, "new_reg_total", "licence_type", kind, round(m * w), "registrations", SRC_DED, partial=part))
     # activity & area breakdown of total new registrations
     rng = _rng(7)
     base_w_act = np.array([0.22, 0.12, 0.10, 0.11, 0.09, 0.06, 0.08, 0.05, 0.08, 0.09])
@@ -98,7 +76,7 @@ def _build_rows() -> pd.DataFrame:
     for p in _MAIN.index:
         part = p == PARTIAL
         t = (pd.Period(p, "M") - pd.Period("2023-01", "M")).n / 12
-        tot = _MAIN[p] + _FZ[p]
+        tot = _MAIN[p]
         for names, base, trend, gtype in [(ACTIVITIES, base_w_act, _ACT_TREND, "activity"),
                                           (AREAS, base_w_area, _AREA_TREND, "area")]:
             w = base * (1 + np.array(trend)) ** t * (1 + rng.normal(0, 0.04, len(base)))
@@ -125,10 +103,7 @@ def _build_rows() -> pd.DataFrame:
 _ROWS = _build_rows()
 
 _CATALOG = [
-    ("new_reg_total", "New registrations (all)", "التسجيلات الجديدة (الكل)", "registrations", "M", "total,zone,activity,area", SRC_DED),
-    ("new_reg_mainland", "New registrations – mainland", "التسجيلات الجديدة – البر الرئيسي", "registrations", "M", "total", SRC_DED),
-    ("new_reg_fz", "New registrations – Free Zone", "التسجيلات الجديدة – المنطقة الحرة", "registrations", "M", "total,facility", SRC_FZ),
-    ("virtual_office_share", "Virtual-office share of FZ registrations", "حصة المكاتب الافتراضية", "%", "M", "total", SRC_FZ),
+    ("new_reg_total", "New registrations", "التسجيلات الجديدة", "registrations", "M", "total,licence_type,activity,area", SRC_DED),
     ("active_licences", "Active licences", "الرخص السارية", "licences", "Y", "total", SRC_DED_ANNUAL),
     ("renewal_rate", "Renewal rate", "معدل التجديد", "%", "Y", "total", SRC_DED_ANNUAL),
     ("cancelled_licences", "Cancelled licences", "الرخص الملغاة", "licences", "Y", "total", SRC_DED_ANNUAL),
@@ -155,13 +130,11 @@ def get_series(ids, group_type=None, start=None, end=None) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- analytics
 def get_kpis() -> dict:
-    fz25 = _FZ[[p for p in _FZ.index if p.startswith("2025")]].sum()
     m25 = _MAIN[[p for p in _MAIN.index if p.startswith("2025")]].sum()
     return {
         "active_licences": {"value": 41316, "change_pct": 12.5, "period": "2025", "source": SRC_DED_ANNUAL},
         "renewal_rate": {"value": 94.3, "change_pct": 0.4, "period": "2025", "source": SRC_DED_ANNUAL},
-        "new_businesses": {"value": 18504, "change_pct": 6.2, "period": "2025", "source": f"{SRC_DED} + {SRC_FZ}",
-                           "fz_share_pct": 59.0, "mock_split": {"mainland": int(m25), "fz": int(fz25)}},
+        "new_businesses": {"value": int(m25), "change_pct": 6.2, "period": "2025", "source": SRC_DED},
         "activity_signal": {"value": 7.1, "change_pct": None, "period": "2025", "source": SRC_DED_ANNUAL,
                             "note": "signal, not GDP"},
         "open_alerts": {"value": len([a for a in _ALERTS if a["status"] == "open"]),
@@ -174,7 +147,7 @@ _SCEN = {"A": (9, 12, 100), "B": (5, 6, 100), "C": (2, 3, 100)}
 
 
 def get_forecast(indicator: str, recovery_start: int = 6, recovery_len: int = 6, depth_pct: int = 100) -> pd.DataFrame:
-    ser = {"new_reg_mainland": _MAIN, "new_reg_fz": _FZ}.get(indicator, _MAIN + _FZ)
+    ser = _MAIN
     hist = ser.drop(PARTIAL)
     normal = hist[[p for p in hist.index if "2025-04" <= p <= "2026-01"]].mean() * 1.03
     shocked = hist[[p for p in hist.index if "2026-05" <= p <= LAST_FULL]].mean()
@@ -206,42 +179,22 @@ def simulate_renewal(delta_pts: float) -> dict:
                             "Indicative: licence data is a signal, not GDP"]}
 
 
-_DIM_MAP = {"zone": ("new_reg_total", "zone"), "facility": ("new_reg_fz", "facility"),
-            "area": ("new_reg_total", "area"), "activity": ("new_reg_total", "activity")}
-_STATIC_DIMS = {
-    "licence_type": (["Commercial", "Professional", "Industrial", "Free Lancer (FZ)"], [-0.24, 0.05, 0.09, 0.31], [5200, 3900, 950, 1450]),
-    "legal_form": (["LLC", "Sole establishment", "FZE", "FZ-LLC", "Branch"], [-0.18, -0.30, 0.12, 0.06, -0.04], [3300, 2600, 2900, 1900, 600]),
-}
 _FINDINGS = {
-    "zone": ("Free Zone up ~7% while mainland fell ~28% (H1 2026 vs H1 2025).",
-             "المنطقة الحرة ارتفعت ~7% بينما انخفض البر الرئيسي ~28% (النصف الأول 2026)."),
-    "facility": ("Virtual offices rose from ~35% to ~59% of Free Zone registrations.",
-                 "ارتفعت المكاتب الافتراضية من ~35% إلى ~59% من تسجيلات المنطقة الحرة."),
     "area": ("Al Hamidiya and Al Jurf grow fastest; Al Bustan and Al Rashidiya are cooling.",
              "الحميدية والجرف الأسرع نمواً؛ البستان والراشدية في تباطؤ."),
     "activity": ("IT & e-commerce and logistics lead growth; construction is contracting.",
                  "تقنية المعلومات والتجارة الإلكترونية واللوجستيات تقود النمو؛ المقاولات في تراجع."),
-    "licence_type": ("Free Lancer licences grow fastest (+31%); commercial licences fell 24%.",
-                     "رخص العمل الحر الأسرع نمواً (+31%)؛ الرخص التجارية انخفضت 24%."),
-    "legal_form": ("Free Zone legal forms (FZE, FZ-LLC) grow; sole establishments fall most.",
-                   "الأشكال القانونية في المنطقة الحرة تنمو؛ المؤسسات الفردية الأكثر تراجعاً."),
+    "licence_type": ("Licence types moved together in H1 2026.", "تحركت أنواع الرخص معاً في النصف الأول 2026."),
 }
 
 
 def group_differences(dim: str) -> dict:
-    if dim in _DIM_MAP:
-        ind, gt = _DIM_MAP[dim]
-        df = get_series([ind], group_type=gt)
-        h1_25 = df[df["period"].between("2025-01", "2025-06")].groupby("group")["value"].sum()
-        h1_26 = df[df["period"].between("2026-01", "2026-06")].groupby("group")["value"].sum()
-        if dim == "zone":  # pin to plan figures
-            h1_26 = h1_26.copy()
-            h1_26["Mainland"] = round(h1_25["Mainland"] * 0.72)
-            h1_26["Free Zone"] = round(h1_25["Free Zone"] * 1.07)
-        tab = pd.DataFrame({"group": h1_25.index, "H1 2025": h1_25.values, "H1 2026": h1_26.reindex(h1_25.index).values})
-    else:
-        names, trend, base = _STATIC_DIMS[dim]
-        tab = pd.DataFrame({"group": names, "H1 2025": base, "H1 2026": [round(b * (1 + t)) for b, t in zip(base, trend)]})
+    if dim not in _FINDINGS:
+        raise ValueError("Unknown group dimension")
+    df = get_series(["new_reg_total"], group_type=dim)
+    h1_25 = df[df["period"].between("2025-01", "2025-06")].groupby("group")["value"].sum()
+    h1_26 = df[df["period"].between("2026-01", "2026-06")].groupby("group")["value"].sum()
+    tab = pd.DataFrame({"group": h1_25.index, "H1 2025": h1_25.values, "H1 2026": h1_26.reindex(h1_25.index).values})
     tab["change_pct"] = ((tab["H1 2026"] / tab["H1 2025"] - 1) * 100).round(1)
     tab["share_2026_pct"] = (tab["H1 2026"] / tab["H1 2026"].sum() * 100).round(1)
     tab = tab[tab["H1 2025"] >= 5].sort_values("change_pct", ascending=False).reset_index(drop=True)
@@ -255,26 +208,23 @@ def group_differences(dim: str) -> dict:
 
 # ---------------------------------------------------------------- alerts
 _ALERTS = [
-    {"id": "AL-001", "indicator": "virtual_office_share", "group": "Free Zone · facility", "period": "2026-06",
-     "what_happened": "Virtual-office share of Free Zone registrations reached 59% (was 35% in Jan 2025).",
-     "expected": "≤ 45%", "actual": "59%", "severity": "high", "rule": "mix_shift",
+    {"id": "AL-001", "indicator": "new_reg_total", "group": "Professional", "group_type": "licence_type", "period": "2026-06",
+     "what_happened": "Share of new registrations changed +11.2 percentage points in six months.",
+     "expected": "44.1% six months earlier", "actual": "55.3%", "severity": "high", "rule": "mix_shift",
      "possible_factors": [
-         {"text": "Higher office rents push new firms to virtual setups", "source": "Drivers monitor (hypothesis)", "date": "2026"},
-         {"text": "Regional disruption since Mar 2026, so firms keep costs flexible", "source": "events.yaml", "date": "2026-03"},
-         {"text": "Visa-linked Free Lancer packages", "source": "events.yaml", "date": "2025"}],
-     "actions": ["Outreach programme to convert virtual-office firms to physical premises (rent incentive)",
-                 "Track the renewal rate of virtual-office firms separately, since they are more likely to lapse",
-                 "Bundle co-working space offers with FZ packages"],
+         {"text": "Regional disruption since Mar 2026, so firms keep costs flexible", "source": "events.yaml", "date": "2026-03"}],
+     "actions": ["Review changes in business setup preferences and renewal outcomes.",
+                 "Compare renewal outcomes by licence type before considering incentives."],
      "status": "open"},
-    {"id": "AL-002", "indicator": "new_reg_mainland", "group": "Mainland", "period": "2026-06",
-     "what_happened": "Mainland new registrations fell 28% from H1 2025, below the 80% forecast band.",
+    {"id": "AL-002", "indicator": "new_reg_total", "group": "Ajman", "period": "2026-06",
+     "what_happened": "New registrations fell 28% from H1 2025, below the 80% forecast band.",
      "expected": "~640 / month", "actual": "~430 / month", "severity": "high", "rule": "off_forecast",
      "possible_factors": [
          {"text": "Regional disruption from Mar 2026", "source": "events.yaml", "date": "2026-03"},
          {"text": "Ramadan & Eid fell in Feb–Mar 2026 (seasonal dip)", "source": "events.yaml", "date": "2026-02"}],
-     "actions": ["Fast-track licence issuance campaign for mainland SMEs",
+     "actions": ["Fast-track licence issuance campaign for SMEs",
                  "Extend Mar 2026 fee/fine waivers by 3 months",
-                 "Weekly monitoring of mainland registrations until recovery"],
+                 "Weekly monitoring of new registrations until recovery"],
      "status": "open"},
     {"id": "AL-003", "indicator": "new_reg_total", "group": "Construction & contracting", "period": "2026-09",
      "what_happened": "Construction registrations are down 31% on last year, an unusually large fall.",
@@ -284,8 +234,8 @@ _ALERTS = [
      "actions": ["Engage contractors' association on pipeline outlook",
                  "Prioritise permit processing for active construction projects"],
      "status": "open"},
-    {"id": "AL-004", "indicator": "renewal_rate", "group": "Virtual-office firms", "period": "2026-09",
-     "what_happened": "The renewal rate among virtual-office firms is 91.2%, 1.6 points below its 3-year average.",
+    {"id": "AL-004", "indicator": "renewal_rate", "group": "Ajman", "period": "2025",
+     "what_happened": "Renewal rate is 1.6 points below its previous three-year mean.",
      "expected": "≥ 92.8%", "actual": "91.2%", "severity": "medium", "rule": "renewal_pressure",
      "possible_factors": [
          {"text": "Smaller firms more exposed to the 2026 slowdown", "source": "Drivers monitor (hypothesis)", "date": "2026"}],
@@ -314,33 +264,29 @@ def acknowledge(alert_id: str, user: str) -> None:
 
 # ---------------------------------------------------------------- drivers
 def get_drivers() -> list[dict]:
-    vo = get_series(["virtual_office_share"], start="2025-01")
     return [
-        {"id": "policy", "name": "Government policy (fees, discounts, FZ offers)",
+        {"id": "policy", "name": "Government policy (fees, discounts)",
          "hypothesis": "Cheaper / promoted licences → more registrations",
-         "proxy": "Dated policy events (fee waivers, FZ packages)", "source": "events.yaml (+ news)",
+         "proxy": "Dated policy events (fee waivers)", "source": "events.yaml (+ news)",
          "test": "Event study: 3 months before vs after, vs same months last year", "status": "ready",
-         "result": "Mar 2026 fee/fine waivers: mainland registrations +9% in the 3 months after vs trend (indicative).", "chart": None},
+         "result": "Mar 2026 fee/fine waivers: registrations +9% in the 3 months after vs trend (indicative).", "chart": None},
         {"id": "corp_tax", "name": "Corporate tax", "hypothesis": "Tax level changes openings / closures",
-         "proxy": "UAE CT fixed at 9% since June 2023; qualifying FZ income 0%", "source": "event date only",
-         "test": "Before/after June 2023 on cancellations & legal-form mix", "status": "partial",
-         "result": "A one-off event plus a Free Zone advantage, not a setting that moves.", "chart": None},
-        {"id": "visa", "name": "Visa / residency rules", "hypothesis": "Easier residency → more freelancers & virtual offices",
-         "proxy": "FZ Free Lancer licences, virtual-office share", "source": "fz_monthly",
-         "test": "Trend + event dates for visa changes", "status": "ready",
-         "result": "Virtual-office share 35% → 59% (Jan 2025 – Jun 2026).",
-         "chart": vo[["period", "value"]].reset_index(drop=True)},
-        {"id": "rent", "name": "Rent / real-estate prices", "hypothesis": "High rent → virtual offices instead of physical",
+         "proxy": "UAE CT fixed at 9% since June 2023", "source": "event date only",
+         "test": "Before/after June 2023 on cancellations", "status": "partial",
+         "result": "A one-off event, not a setting that moves.", "chart": None},
+        {"id": "visa", "name": "Visa / residency rules", "hypothesis": "Easier residency → more professional licences",
+         "proxy": "New registrations by licence type", "source": "DED aggregate data",
+         "test": "Trend + event dates for visa changes", "status": "partial", "result": None, "chart": None},
+        {"id": "rent", "name": "Rent / real-estate prices", "hypothesis": "High rent → smaller premises or other emirates",
          "proxy": "Ajman rent / tenancy indices", "source": "Ajman Open Data (if available)",
-         "test": "Correlation & lag vs virtual-office share", "status": "data_needed", "result": None, "chart": None},
+         "test": "Correlation & lag vs registrations by area", "status": "data_needed", "result": None, "chart": None},
         {"id": "infra", "name": "Infrastructure (roads, ports)", "hypothesis": "New infrastructure → factories & warehouses",
-         "proxy": "Industrial licences, FZ warehouse/land facilities", "source": "by_area, fz facility + project dates",
+         "proxy": "Industrial licences by area", "source": "by_area + project dates",
          "test": "Event study around project completion dates", "status": "partial",
          "result": "Data ready; project completion dates needed.", "chart": None},
-        {"id": "competition", "name": "Competition between emirates", "hypothesis": "Rival FZ fee cuts → Ajman loses registrations",
-         "proxy": "Ajman FZ share of new registrations; rival fee events", "source": "fz_monthly + news/events",
-         "test": "Alert when Ajman share falls after a rival event", "status": "partial",
-         "result": "Needs rival fee events (manual entry).", "chart": None},
+        {"id": "competition", "name": "Competition between emirates", "hypothesis": "Other emirates' offers → Ajman loses registrations",
+         "proxy": "Comparable registrations and dated offers across emirates", "source": "Comparable other-emirate data required",
+         "test": "Compare shares using the same coverage and periods", "status": "data_needed", "result": None, "chart": None},
         {"id": "population", "name": "Population growth", "hypothesis": "More people → more shops & services",
          "proxy": "Population, retail/services licences", "source": "SCC / Ajman Open Data",
          "test": "Licences per 1,000 residents by activity", "status": "data_needed", "result": None, "chart": None},
@@ -351,16 +297,13 @@ def get_drivers() -> list[dict]:
 _NOW = datetime(2026, 11, 16, 11, 0)
 _CHANGES = [
     {"time": (_NOW - timedelta(minutes=3)).isoformat(timespec="minutes"), "dataset": "ded_licences",
-     "rows_added": 412, "indicators": ["new_reg_mainland", "new_reg_total"], "new_alerts": 1},
-    {"time": (_NOW - timedelta(hours=26)).isoformat(timespec="minutes"), "dataset": "fz_monthly",
-     "rows_added": 96, "indicators": ["new_reg_fz", "virtual_office_share"], "new_alerts": 0},
+     "rows_added": 412, "indicators": ["new_reg_total"], "new_alerts": 1},
 ]
 
 
 def sync_status() -> list[dict]:
     t = _NOW.isoformat(timespec="minutes")
     return [
-        {"source": "Free Zone monthly", "status": "ok", "last_checked": t, "last_changed": "2026-11-15T09:00", "rows": 4120},
         {"source": "DED annual", "status": "ok", "last_checked": t, "last_changed": "2026-10-01T08:00", "rows": 212},
         {"source": "DED licences (open data)", "status": "ok", "last_checked": t, "last_changed": _CHANGES[0]["time"], "rows": 18930},
         {"source": "Ajman Open Data", "status": "stale", "last_checked": t, "last_changed": "2026-11-10T12:00", "rows": 0},
@@ -414,11 +357,10 @@ _EVENTS = [
 _NEWS = [
     ("2026-03-04", "Regional disruption weighs on Gulf trade and shipping", None),
     ("2026-03-18", "Ajman DED announces fee and fine waivers for businesses", None),
-    ("2026-05-20", "UAE small firms turn to flexible and virtual office setups", "Free Zone"),
-    ("2026-05-28", "Free zones across the UAE extend licence packages for freelancers", "Free Zone"),
+    ("2026-05-20", "UAE small firms keep premises costs low during the slowdown", "Professional"),
     ("2026-06-10", "Construction project starts slow across the northern emirates", "Construction & contracting"),
     ("2026-08-14", "Contractors report delayed payments as projects pause", "Construction & contracting"),
-    ("2026-09-02", "Smaller firms in the UAE cite cash flow pressure at renewal time", "Virtual-office firms"),
+    ("2026-09-02", "Smaller firms in the UAE cite cash flow pressure at renewal time", "Ajman"),
     ("2026-09-22", "Online sales keep growing in the UAE as shoppers move to apps", "IT & e-commerce"),
     ("2026-10-08", "UAE e-commerce platforms report record merchant sign-ups", "IT & e-commerce"),
     ("2026-10-15", "Mall footfall still below last year in parts of the UAE", "Retail shops"),
