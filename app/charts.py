@@ -54,8 +54,9 @@ AR_LOCALE = {"ar-ae-rased": {"dictionary": {}, "format": {
 
 
 def chart_config() -> dict:
-    """Plotly toolbar on desktop; none on phones, where it covers the chart title. Arabic month names in Arabic."""
-    cfg = {**CHART_CONFIG, "displayModeBar": False} if is_mobile() else dict(CHART_CONFIG)
+    """No Plotly toolbar: on tablets and narrow windows it covers the chart title, and downloads live on the
+    Export page. Drag still zooms and a double-click resets. Arabic month names in Arabic."""
+    cfg = {**CHART_CONFIG, "displayModeBar": False}
     if is_ar():
         cfg.update(locale="ar-ae-rased", locales=AR_LOCALE)
     return cfg
@@ -91,8 +92,9 @@ def style(fig: go.Figure, title: str = "", subtitle: str = "", height: int = 380
         height = height + max(0, top - (84 if subtitle else 60))
     else:  # long subtitles wrap too (Arabic runs wider), so nothing runs past the chart's edge
         # (charts can sit in half-width columns, ~600px: an Arabic title wraps after about 46 characters)
-        tl = _wrap(title, 46 if ar else 72) if title else []
-        sl = _wrap(subtitle, 78 if ar else 88) if subtitle else []
+        # (tablets and half-width columns can be ~450px wide, so wrap sooner rather than cut a line off)
+        tl = _wrap(title, 40 if ar else 56) if title else []
+        sl = _wrap(subtitle, 60 if ar else 68) if subtitle else []
         t = "<br>".join(f"<b>{rtl(x)}</b>" for x in tl) + "".join(
             f"<br><span style='font-size:14px;color:{MUTED};font-family:{FONT}'>{rtl(x)}</span>" for x in sl)
         extra = 24 * max(0, len(tl) - 1) + 19 * max(0, len(sl) - 1)

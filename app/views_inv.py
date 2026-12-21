@@ -18,6 +18,8 @@ from labels import TITLES, TITLES_AR
 
 PC = ch.CHART_CONFIG
 LEVEL_AR = {"high": "مرتفع", "moderate": "متوسط", "low": "منخفض"}       # خطر (risk), masculine
+MONTHS_EN_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                  "October", "November", "December"]
 COMP_AR = {"high": "مرتفعة", "moderate": "متوسطة", "low": "منخفضة"}       # منافسة (competition), feminine
 SIZES = {"Micro (1–5)": "متناهية الصغر (1–5)", "Small (6–20)": "صغيرة (6–20)", "Medium (21–100)": "متوسطة (21–100)"}
 
@@ -49,12 +51,72 @@ def _competition(n):
     return "high" if n > 1200 else "moderate" if n > 600 else "low"
 
 
+def _month_index():
+    """Average new registrations by calendar month, 2023-2025 (100 = an average month)."""
+    tot = be.get_series(["new_reg_total"], start="2023-01", end="2025-12")
+    tot = tot.assign(m=tot["period"].str[5:7].astype(int))
+    idx = tot.groupby("m")["value"].mean()
+    return (idx / idx.mean() * 100).round(0)
+
+
+def _slow_months(lang_ar: bool | None = None) -> str:
+    """The months the seasonality chart marks as slow (index below 92), as words."""
+    idx = _month_index()
+    slow = [int(m) for m in idx[idx < 92].index]
+    if is_ar() if lang_ar is None else lang_ar:
+        return " و".join(MONTHS_AR[m - 1] for m in slow) or "لا يوجد شهر"
+    return " and ".join(MONTHS_EN_FULL[m - 1] for m in slow) or "No month"
+
+
+def _coverage(gd: dict, what_en: str, what_ar: str) -> str:
+    """Which period is compared, and for how many groups (only complete half-years are compared)."""
+    n, total = len(gd["table"]), gd.get("groups_total", len(gd["table"]))
+    return tr(f"Change from January to June 2026 against January to June 2025, for the {n} of {total} {what_en} "
+              "with complete monthly data in both periods. Single months can move much more; those show as early warnings.",
+              f"التغير من يناير إلى يونيو 2026 مقارنة بالفترة نفسها من 2025، لـ{n} من {total} {what_ar} لها بيانات "
+              "شهرية كاملة في الفترتين. قد تتحرك الأشهر المنفردة أكثر بكثير، وتظهر كإنذارات مبكرة.")
+
+
+# Words in a typed plan that point to a register activity (English and Arabic), to spot a plan that
+# describes a different business from the activity picked in the form.
+_PLAN_WORDS = [
+    (r"restaurant|مطعم", "Restaurant"), (r"cafe|café|cafeteria|coffee|كافتيريا|مقهى|كافيه", "Cafeteria"),
+    (r"beauty|ladies salon|nail|تجميل|صالون نسائي", "Women Personal Care and Beauty"),
+    (r"barber|men'?s salon|حلاق|حلاقة", "Men Hairdressing, Trimming and Styling"),
+    (r"general trading|import|export|تجارة عامة|استيراد|تصدير", "General Trading"),
+    (r"cleaning|تنظيف", "Buildings Cleaning Services"), (r"maintenance|صيانة", "Buildings Maintenance"),
+    (r"grocery|بقالة", "Grocery"), (r"supermarket|super market|سوبر ?ماركت", "Super Market"),
+    (r"tailor|abaya|خياط|عباي", "Tailoring and Sewing Women Clothes"),
+    (r"real estate|brokerage|عقار|وساطة", "Real Estate Purchase and Sale Brokerage"),
+    (r"delivery|توصيل", "Delivery Services Coordination & Provision"),
+    (r"contracting|construction|مقاولات|بناء", "All Kind Building Projects Contracting"),
+    (r"car wash|polishing|غسيل سيارات|تلميع", "Car Polishing and Cleaning"),
+    (r"ironing|laundry|كوي|مغسلة", "Clothes Ironing"), (r"decor|ديكور", "Décor Works"),
+]
+
+
+def _plan_mismatch(notes: str, activity: str) -> str | None:
+    """The activity a typed plan describes, when it is not the one picked; None when they agree or it is unclear."""
+    import re
+    text = (notes or "").lower()
+    hits = sorted((m.start(), act) for pat, act in _PLAN_WORDS for m in [re.search(pat, text)] if m)
+    found = [a for _, a in hits]
+    if not found:
+        return None
+    sel = activity.lower()
+    # agree if any mentioned business matches the picked activity (e.g. a restaurant "with delivery")
+    if any(a.lower() == sel or a.lower().split()[0] in sel or sel.split()[0] in a.lower() for a in found):
+        return None
+    return found[0]
+
+
 # ------------------------------------------------------------------ Opportunities
 def opportunities(lang):
     _title("opportunities")
     st.caption(tr("Based on public licence data from Ajman DED (businesses outside free zones), updated automatically.",
                   "مبني على بيانات الرخص العامة من دائرة التنمية الاقتصادية في عجمان (المنشآت خارج المناطق الحرة)، ويُحدّث تلقائياً."))
-    act = be.group_differences("activity")["table"]
+    act_gd = be.group_differences("activity")
+    act = act_gd["table"]
     mon = _activity_monthly()
     top = act.head(4)
     if _shrinking(act):
@@ -64,6 +126,7 @@ def opportunities(lang):
     else:
         ui.section(tr("Fastest-growing sectors, H1 2026 vs H1 2025",
                       "القطاعات الأسرع نمواً، النصف الأول 2026 مقارنة بـ 2025"))
+    st.caption(_coverage(act_gd, "activities", "نشاطاً"))
     cols = st.columns(4, gap="large")
     for col, (_, r) in zip(cols, top.iterrows()):
         s = mon[mon["group"] == r["group"]].sort_values("period")
@@ -71,8 +134,8 @@ def opportunities(lang):
         lvl = _competition(last12)
         with col:
             ui.kpi(name(r["group"]), f"{r['change_pct']:+.0f}%", None,
-                   tr(f"Competition {lvl}: {last12:,} new licences in 12 months",
-                      f"المنافسة {COMP_AR.get(lvl, lvl)}: {count(last12, 'رخصة جديدة', 'رخص جديدة')} خلال 12 شهراً"))
+                   tr(f"New entrants across Ajman: {lvl} ({last12:,} new licences in 12 months)",
+                      f"وتيرة الدخول في عجمان كلها: {COMP_AR.get(lvl, lvl)} ({count(last12, 'رخصة جديدة', 'رخص جديدة')} خلال 12 شهراً)"))
             st.plotly_chart(ch.sparkline(s["value"].tail(18)), width="stretch", config={"displayModeBar": False})
 
     c1, c2 = st.columns(2, gap="large")
@@ -114,10 +177,7 @@ def watchouts(lang):
         _plot(ch.bar_change(cool, tr("Sectors that are cooling", "قطاعات تتباطأ"),
                             sub + tr(", H1 2026 vs H1 2025", "، النصف الأول 2026 مقارنة بـ 2025"), height=330))
     with c2:
-        tot = be.get_series(["new_reg_total"], start="2023-01", end="2025-12")
-        tot = tot.assign(m=tot["period"].str[5:7].astype(int))
-        idx = tot.groupby("m")["value"].mean()
-        idx = (idx / idx.mean() * 100).round(0)
+        idx = _month_index()
         months = MONTHS_AR if is_ar() else MONTHS_EN
         cols = [ch.RED if v < 92 else ch.GOLD for v in idx.values]
         fig = go.Figure(go.Bar(x=months, y=idx.values, marker_color=cols, text=[f"{v:.0f}" for v in idx.values],
@@ -134,9 +194,12 @@ def watchouts(lang):
                   "March 2026. The central scenario expects a gradual recovery over the next 6 to 12 months.",
                   "**الوضع الحالي.** تباطأت تسجيلات الأعمال الجديدة بعد الاضطراب الإقليمي الذي بدأ في مارس 2026. "
                   "ويتوقع السيناريو الأوسط تعافياً تدريجياً خلال 6 إلى 12 شهراً."))
-    b.markdown(tr("**Timing.** Ramadan, Eid, July and August are the slowest months. Plan launch dates and cash flow "
-                  "around them.",
-                  "**التوقيت.** رمضان والعيد ويوليو وأغسطس هي الأشهر الأبطأ. خطّط لموعد الافتتاح والسيولة على هذا الأساس."))
+    slow_en, slow_ar = _slow_months(False), _slow_months(True)
+    b.markdown(tr(f"**Timing.** In 2023 to 2025, {slow_en} were the slowest months for new registrations. "
+                  "Ramadan and Eid move about 11 days earlier each year, so check where they fall. Plan launch dates "
+                  "and cash flow around them.",
+                  f"**التوقيت.** أبطأ الأشهر في التسجيلات الجديدة بين 2023 و2025: {slow_ar}. ويتقدم "
+                  "رمضان والعيد نحو 11 يوماً كل عام، فتحقق من موعدهما. خطّط لموعد الافتتاح والسيولة على هذا الأساس."))
     c.markdown(tr("**Costs and renewals.** Keep fixed costs flexible while demand recovers. Budget for the annual licence "
                   "renewal; DED sends reminders and sometimes offers instalments.",
                   "**التكاليف والتجديد.** حافظ على مرونة التكاليف الثابتة حتى يتعافى الطلب. خصّص ميزانية للتجديد السنوي "
@@ -169,9 +232,8 @@ def advisor(lang):
         first_area = areas.index(min((a for a in areas if a not in ("Other", "Unknown")), default=areas[0]))
         area = c2.selectbox(tr("Area", "المنطقة"), areas, index=first_area, format_func=name)
         size = c4.selectbox(tr("Size", "الحجم"), list(SIZES), format_func=lambda z: SIZES[z] if is_ar() else z)
-        notes = st.text_area(tr("Your plans (optional)", "خططك (اختياري)"),
-                             tr("Family restaurant, 40 seats, delivery focus", "مطعم عائلي، 40 مقعداً، مع تركيز على التوصيل"),
-                             max_chars=400)
+        notes = st.text_area(tr("Your plans (optional)", "خططك (اختياري)"), "", max_chars=400,
+                             placeholder=tr("e.g. 40 seats, delivery focus", "مثلاً: 40 مقعداً، مع تركيز على التوصيل"))
         go_ = st.form_submit_button(tr("Get my outlook", "اعرض توقعاتي"), type="primary")
     if not go_ and res_key not in st.session_state:
         st.caption(tr("Describe your business above, then press Get my outlook.",
@@ -189,6 +251,7 @@ def advisor(lang):
                  "area_growth_pct": float(ar.loc[area, "change_pct"]) if area in ar.index else None,
                  "new_businesses_all_sectors_in_area_last_12_months": area_12, "competition_level": _competition(area_12 * 0.6),
                  "all_registrations_change_pct": _all_change(),
+                 "slowest_months_2023_2025": _slow_months(False),
                  "source": "Ajman DED licence data (outside free zones), H1 2026 vs H1 2025"}
         if activity in act.index:  # where this sector sits, so a fall is read against the whole market
             facts["sector_rank_by_change"] = f"{list(act.index).index(activity) + 1} of {len(act)} sectors"
@@ -196,20 +259,31 @@ def advisor(lang):
         if comp:  # saturation risk from DED's public register; replaces the all-sector competition guess
             facts.update({
                 "competition_level": comp["level"],
+                "competition_level_means": "how crowded this activity is in the chosen area, from its rank among areas "
+                                           "by registered licences (not the Ajman-wide pace of new licences)",
                 "same_activity_licences_in_area (DED register to Mar 2024, may include inactive)": comp["in_area"]
                 if comp["in_area"] is not None else "fewer than 5",
                 "area_rank_for_this_activity": f"{comp['rank']} of {comp['areas']} areas" if comp["rank"] else "not in the top areas",
                 "same_activity_licences_in_ajman (same register)": comp["ajman"],
                 "new_licences_in_this_activity_last_12_months_ajman": new_12,
                 "usual_licence_type": f"{comp['licence_type']} ({comp['licence_type_share']}% of this activity)"})
+        other = _plan_mismatch(notes, activity)
+        if other:  # the plan describes another business: advise on the picked activity only, and say so
+            facts["plan_mentions_other_activity"] = other
         profile = {"activity": activity, "area": area, "size": size, "notes": notes}
         if is_ar():  # official Arabic names, so an Arabic answer uses the register's spelling
-            profile.update(activity_ar=name_ar(activity), area_ar=name_ar(area))
+            profile.update(activity_ar=name_ar(activity), area_ar=name_ar(area), slowest_months_ar=_slow_months(True))
         with st.spinner(tr("Building your outlook", "جارٍ إعداد توقعاتك")):
             res = ai.advise("investor", facts, profile, cur_lang())
         st.session_state[res_key] = (activity, area, facts, res, mon[mon["group"] == activity].sort_values("period"), comp)
     activity, area, facts, res, s, comp = st.session_state[res_key]
     a_n, r_n = name(activity), name(area)
+    if facts.get("plan_mentions_other_activity"):
+        o_n = name(facts["plan_mentions_other_activity"])
+        st.warning(tr(f"Your plan describes {o_n.lower()}, but the activity selected is {a_n}. The outlook below is for "
+                      f"{a_n} only. To see {o_n.lower()}, pick it as the activity.",
+                      f"تصف خطتك نشاط {o_n}، لكن النشاط المختار هو {a_n}. التوقعات أدناه لنشاط {a_n} فقط. "
+                      f"لعرض {o_n} اختره نشاطاً."))
 
     m1, m2, m3 = st.columns(3)
     pct = lambda v: f"{v:+.1f}%" if v is not None else tr("n/a", "غير متاح")  # noqa: E731
@@ -220,17 +294,17 @@ def advisor(lang):
         if is_ar():
             where = f"، المرتبة {comp['rank']} من {count(comp['areas'], 'منطقة', 'مناطق')}" if comp["rank"] else ""
             lic = (count(comp["in_area"], "رخصة", "رخص") if comp["in_area"] is not None else "أقل من 5 رخص")
-            m3.metric(f"خطر التشبع في {r_n}", _level(comp["level"]), f"{lic} ({a_n}) هنا{where}", delta_color="off")
+            m3.metric(f"خطر التشبع في {r_n}", _level(comp["level"]))
+            m3.caption(f"{lic} ({a_n}) هنا{where}")
         else:
             where = f", rank {comp['rank']} of {comp['areas']} areas" if comp["rank"] else ""
-            m3.metric(f"Saturation risk in {area}", comp["level"].capitalize(),
-                      f"{here} {activity.lower()} licences here{where}", delta_color="off")
+            m3.metric(f"Saturation risk in {area}", comp["level"].capitalize())
+            m3.caption(f"{here} {activity.lower()} licences here{where}")
     else:
         n12 = facts["new_businesses_all_sectors_in_area_last_12_months"]
         m3.metric(tr(f"Competition in {area}", f"المنافسة في {r_n}"),
-                  COMP_AR.get(facts["competition_level"]) if is_ar() else facts["competition_level"].capitalize(),
-                  tr(f"{n12:,} new businesses in the area / 12 mo", f"{count(n12, 'منشأة جديدة', 'منشآت جديدة')} في المنطقة خلال 12 شهراً"),
-                  delta_color="off")
+                  COMP_AR.get(facts["competition_level"]) if is_ar() else facts["competition_level"].capitalize())
+        m3.caption(tr(f"{n12:,} new businesses in the area / 12 mo", f"{count(n12, 'منشأة جديدة', 'منشآت جديدة')} في المنطقة خلال 12 شهراً"))
     c1, c2 = st.columns([1.2, 1], gap="large")
     with c1:
         fc = be.get_forecast("new_reg_total")

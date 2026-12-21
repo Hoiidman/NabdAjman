@@ -5,6 +5,8 @@ for lookups and are translated only for display, through i18n.name().
 """
 from __future__ import annotations
 
+import os
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -262,6 +264,9 @@ def alerts(lang):
         st.success(tr("No alerts at this severity.", "لا توجد إنذارات بهذه الدرجة."))
     for a in items:
         ui.alert_card(a, compact=False)
+        hy = _half_year_note(a)
+        if hy:
+            st.caption(hy)
         with st.expander(tr(f"Details: {a['group']}", f"التفاصيل: {name(a['group'])}"),
                          expanded=a["id"] == items[0]["id"]):
             fig = _alert_fig(a)
@@ -292,6 +297,21 @@ def alerts(lang):
             rule = a["rule"].replace("_", " ")
             st.caption(tr(f"Rule: {rule} · indicator: {a['indicator']} · id {a['id']}",
                           f"القاعدة: {rule} · المؤشر: {a['indicator']} · المعرّف {a['id']}"))
+
+
+def _half_year_note(a: dict) -> str | None:
+    """Puts a one-month warning next to the same group's half-year change, which can point the other way."""
+    if a["indicator"] != "new_reg_total" or a.get("group_type") not in ("activity", "area", "licence_type"):
+        return None
+    t = be.group_differences(a["group_type"])["table"]
+    row = t[t["group"] == a["group"]]
+    if row.empty:
+        return None
+    rank, n, chg = int(row.index[0]) + 1, len(t), float(row["change_pct"].iloc[0])
+    return tr(f"For context: over January to June 2026 this group changed {chg:+.1f}% against a year earlier "
+              f"(rank {rank} of {n}). This warning is about {month(a['period'])} alone.",
+              f"للسياق: تغيرت هذه الفئة بنسبة {sig(f'{chg:+.1f}%')} من يناير إلى يونيو 2026 مقارنة بالعام السابق "
+              f"(المرتبة {rank} من {n}). هذا الإنذار يخص {month(a['period'])} وحده.")
 
 
 # ------------------------------------------------------------------ Response ledger (feature: did it work?)
@@ -731,7 +751,8 @@ def actions(lang):
              "open_alerts": k["open_alerts"]["value"]}
     if not act_t.empty:
         weak = act_t.iloc[-1]
-        facts.update(weakest_sector=weak["group"], weakest_sector_change_pct=round(float(weak["change_pct"]), 1))
+        facts.update(weakest_sector=weak["group"], weakest_sector_change_pct=round(float(weak["change_pct"]), 1),
+                     sectors_compared=len(act_t))
         if is_ar():
             facts["weakest_sector_ar"] = name_ar(weak["group"])
     if not summ.empty and int(summ.iloc[0]["worked"]) > 0:
@@ -751,14 +772,6 @@ def actions(lang):
 
 
 # ------------------------------------------------------------------ Sectors & groups
-WHY_AR = {"Digital economy growth that diversifies Ajman beyond trading": "نمو الاقتصاد الرقمي ينوّع اقتصاد عجمان بعيداً عن التجارة",
-          "Watch the project pipeline; affects jobs and suppliers": "راقب المشاريع المقبلة؛ تؤثر في الوظائف والموردين",
-          "Largest base, so small % changes mean many businesses": "القاعدة الأكبر، فالتغير الصغير يعني منشآت كثيرة",
-          "Benefits from port & road connectivity": "يستفيد من الربط بالموانئ والطرق",
-          "Population-driven demand; seasonal around Ramadan": "طلب مرتبط بالسكان؛ موسمي حول رمضان",
-          "Track against population & area growth": "تابعه مقابل نمو السكان والمناطق"}
-
-
 def _quarter(q: str) -> str:
     """'2025 Q4' -> '2025 Q4' / 'الربع 4 2025'."""
     y, n = q.split(" Q")
@@ -803,16 +816,21 @@ def sectors(lang):
     # short names on phones (full name in the tooltip); Arabic names sit on the right
     fig.update_yaxes(tickvals=list(yoy.index), ticktext=labels, side="right" if ar else "left")
     _plot(fig)
-    why = {"IT & e-commerce": "Digital economy growth that diversifies Ajman beyond trading",
-           "Construction & contracting": "Watch the project pipeline; affects jobs and suppliers",
-           "General trading": "Largest base, so small % changes mean many businesses",
-           "Logistics & transport": "Benefits from port & road connectivity",
-           "Restaurants & cafes": "Population-driven demand; seasonal around Ramadan"}
-    reasons = [why.get(s, "Track against population & area growth") for s in yoy.index]
+    # each sector's weight in Ajman: its share of new registrations over the last 12 complete months
+    last12 = sorted(df["period"].unique())[-12:]
+    n12 = df[df["period"].isin(last12)].groupby("group")["value"].sum()
+    tot12 = float(be.get_series(["new_reg_total"]).query("period in @last12")["value"].sum()) or float(n12.sum())
+
+    def weight(s):
+        n = int(n12.get(s, 0))
+        share = n / tot12 * 100 if tot12 else 0
+        if ar:
+            return f"{sig(f'{share:.1f}%')} من التسجيلات الجديدة في عجمان ({count(n, 'رخصة', 'رخص')})"
+        return f"{share:.1f}% of Ajman's new registrations ({n:,} licences)"
     st.dataframe(pd.DataFrame({tr("Sector", "القطاع"): names,
                                tr("Latest quarter YoY %", "آخر ربع، التغير السنوي %"): yoy.iloc[:, -1].round(1).values,
-                               tr("Why it matters for Ajman", "لماذا يهم عجمان"):
-                                   [WHY_AR.get(r, r) if ar else r for r in reasons]}),
+                               tr("Weight in Ajman, last 12 months", "الوزن في عجمان، آخر 12 شهراً"):
+                                   [weight(s) for s in yoy.index]}),
                  hide_index=True, width="stretch")
 
     ui.section(tr("Which groups differ", "أي الفئات تختلف"))
@@ -823,9 +841,13 @@ def sectors(lang):
         with tab:
             gd = be.group_differences(dim)
             st.markdown(f"**{ui.group_finding(gd)}**")
+            n, total = len(gd["table"]), gd.get("groups_total", len(gd["table"]))
             _plot(ch.bar_change(gd["table"], tr("Change H1 2026 vs H1 2025",
                                                 "التغير: النصف الأول 2026 مقارنة بالنصف الأول 2025"),
-                                tr("Groups with < 5 records are suppressed", "تُحجب الفئات التي تقل سجلاتها عن 5")))
+                                tr(f"{n} of {total} groups have complete monthly data in both half-years; the rest are "
+                                   "not compared. Months under 5 are suppressed.",
+                                   f"{n} من {total} فئة لها بيانات شهرية كاملة في النصفين، ولا تُقارن البقية. "
+                                   "تُحجب الأشهر التي تقل عن 5.")))
 
 
 # ------------------------------------------------------------------ Drivers
@@ -858,10 +880,13 @@ def drivers(lang):
     for d in ds:
         if d.get("chart") is not None and len(d["chart"]):
             cd = d["chart"]
+            pct = d.get("unit") in ("%", "percent", "pct")
             f = go.Figure(go.Scatter(x=ch.dt(cd["period"]), y=cd["value"], mode="lines",
-                                     line=dict(color=ch.GOLD, width=3, shape="spline"), hovertemplate="%{y:.0f}%"))
-            ch.style(f, f"{_drv(d, 'name')}: {result(d)}", _drv(d, "proxy"), 300, legend=False)
-            f.update_yaxes(ticksuffix="%")
+                                     line=dict(color=ch.GOLD, width=3, shape="spline"),
+                                     hovertemplate="%{y:.0f}%" if pct else "%{y:,.0f}"))
+            unit_txt = "" if pct else tr(" (new registrations per month)", " (التسجيلات الجديدة شهرياً)")
+            ch.style(f, f"{_drv(d, 'name')}: {result(d)}", _drv(d, "proxy") + unit_txt, 300, legend=False)
+            f.update_yaxes(ticksuffix="%" if pct else "")
             _plot(f)
 
 
@@ -950,7 +975,11 @@ def export(lang):
     url = f"/v1/indicators/data?ids={','.join(ids)}" + (f"&group={gt}" if gt != "total" else "") + f"&from={start}&to={end}"
     st.markdown(tr("**Same data via the REST API** (header `X-API-Key`):",
                    "**البيانات نفسها عبر واجهة REST البرمجية** (الترويسة `X-API-Key`):"))
-    st.code(f"curl -H 'X-API-Key: <your-key>' 'http://localhost:8000{url}'", language="bash")
+    host = os.environ.get("RASED_API_URL", "https://<api-host>").rstrip("/")
+    st.code(f"curl -H 'X-API-Key: <your-key>' '{host}{url}'", language="bash")
+    if "<api-host>" in host:
+        st.caption(tr("Replace <api-host> with the API address and <your-key> with the key issued by DED IT.",
+                      "استبدل <api-host> بعنوان واجهة البرمجة و<your-key> بالمفتاح الصادر من تقنية المعلومات في الدائرة."))
     st.caption(tr("Full API docs at /docs. Totals and averages only; groups with fewer than 5 records are hidden.",
                   "التوثيق الكامل في ‎/docs. مجاميع ومتوسطات فقط؛ تُخفى الفئات التي تقل سجلاتها عن 5."))
 

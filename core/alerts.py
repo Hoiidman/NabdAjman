@@ -89,6 +89,21 @@ def get_alerts(severity=None) -> list[dict]:
             add("data_quality", sid, state["last_checked"][:10], "data_quality", "Refresh failed",
                 "Validated source update", "Source refresh failed; the last good snapshot is retained if available.", "medium")
     rank = {"high": 0, "medium": 1, "low": 2}
+    # One alert per group and month: when several rules fire on the same cell, the most severe leads and the
+    # others ride along under "also", so 13 alerts on 9 groups read as 9 warnings.
+    merged = {}
+    for a in sorted(out, key=lambda a: (rank[a["severity"]], a["rule"] != "off_forecast", a["id"])):
+        key = (a["indicator"], a["group_type"], a["group"], a["period"])
+        if key not in merged:
+            merged[key] = {**a, "also": [], "ids": [a["id"]]}
+            continue
+        lead = merged[key]
+        lead["also"].append({k: a[k] for k in ("rule", "what_happened", "expected", "actual", "severity")})
+        lead["ids"].append(a["id"])
+        lead["actions"] = list(dict.fromkeys(lead["actions"] + a["actions"]))
+        if a["status"] == "acknowledged":
+            lead["status"] = "acknowledged"
+    out = list(merged.values())
     return sorted([a for a in out if severity is None or a["severity"] == severity], key=lambda a: (rank[a["severity"]], a["id"]))
 
 
@@ -96,7 +111,7 @@ def acknowledge(alert_id: str, user: str) -> None:
     if not user.strip():
         raise ValueError("Acknowledgement requires a user")
     with LOCK:
-        if alert_id not in {a["id"] for a in get_alerts()}:
+        if alert_id not in {i for a in get_alerts() for i in a.get("ids", [a["id"]])}:
             raise ValueError("Unknown alert id")
         path = data_dir() / "cache/acknowledged.json"
         state = read_json(path, {})

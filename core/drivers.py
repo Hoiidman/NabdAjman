@@ -15,5 +15,5 @@ def get_drivers() -> list[dict]:
         result.append({**{k: driver[k] for k in ("id", "name", "hypothesis", "proxy", "source", "test")},
                        **{k: v for k, v in driver.items() if k.endswith("_ar")},  # Arabic text for the dashboard
                        "status": status, "result": "Observed proxy available; hypothesis testing and verified event context pending." if available else None,
-                       "chart": chart})
+                       "chart": chart, "unit": str(rows["unit"].iloc[0]) if available else None})
     return result

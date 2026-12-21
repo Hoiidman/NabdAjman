@@ -132,6 +132,7 @@ def group_differences(dim: str) -> dict:
     frame = get_series(["new_reg_total"], dim, "2025-01", "2026-06")
     frame = frame[~frame["is_partial"].astype(bool)]
     rows = []
+    frame = frame[~frame["group"].isin(["Other", "Unknown"])]
     for group, cells in frame.groupby("group"):
         first = cells[cells["period"].between("2025-01", "2025-06")]
         second = cells[cells["period"].between("2026-01", "2026-06")]
@@ -161,4 +162,5 @@ def group_differences(dim: str) -> dict:
             finding = f"{leader['group']}: {leader['change_pct']:+.1f}% in H1 2026 versus H1 2025 (comparable observed groups)."
             finding_ar = f"{leader['group']}: ‪{leader['change_pct']:+.1f}%‬ في النصف الأول 2026 مقارنة بالنصف الأول 2025."
     return {"table": table, "finding_en": finding, "finding_ar": finding_ar,
+            "groups_total": int(frame["group"].nunique()),
             "mostly_shrinking": bool(not table.empty and (table["change_pct"] < 0).sum() * 2 > len(table))}

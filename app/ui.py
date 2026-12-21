@@ -299,6 +299,12 @@ def alert_card(a: dict, compact: bool = True):
         exp, act = escape(alert_text(a["expected"])), escape(alert_text(a["actual"]))
         body += (f'<br>المتوقع {exp}، والفعلي <b style="color:{BLACK}">{act}</b>' if is_ar() else
                  f'<br>Expected {exp}, actual <b style="color:{BLACK}">{act}</b>')
+    for o in a.get("also", []):  # other rules that fired on the same group and month
+        body += "<br>" + escape(alert_text(o["what_happened"]))
+        if not compact:
+            exp, act = escape(alert_text(o["expected"])), escape(alert_text(o["actual"]))
+            body += (f'<br>المتوقع {exp}، والفعلي <b style="color:{BLACK}">{act}</b>' if is_ar() else
+                     f'<br>Expected {exp}, actual <b style="color:{BLACK}">{act}</b>')
     title = f"{name(a['group'])}، {month(a['period'])}" if is_ar() else f"{a['group']}, {a['period']}"
     st.markdown(
         f'<div class="r-alert"><div class="r-alert-sev" style="color:{c}">{lab}{status}</div>'

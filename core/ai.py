@@ -22,6 +22,8 @@ SYSTEM = (
     "never 'growing' or 'fastest-growing'. In Arabic, use the official Arabic names given in PROFILE "
     "(activity_ar, area_ar) and Western digits. Write plain, direct prose a non-specialist can read, at most about 180 words. "
     "Use a short numbered list only for suggestions. No emoji, no em dashes, no 'Label:' bullet patterns. "
+    "If FACTS_JSON has plan_mentions_other_activity, the investor's notes describe a different business: say so in one "
+    "sentence and advise only on PROFILE.activity, ignoring the notes' business type. "
     "Answer in {lang}."
 )
 
@@ -119,11 +121,12 @@ def _template(mode: str, facts: dict, profile: dict | None, lang: str) -> tuple[
             f"{competition}"
             f"New registrations across Ajman changed {all_note}% over the same period.\n\n"
             f"The main risk is that the regional disruption since March 2026 is still holding back demand. "
-            f"Ramadan, Eid and the summer months are usually slower for new registrations.\n\n"
+            f"In 2023 to 2025 the slowest months for new registrations were {f.get('slowest_months_2023_2025', 'around Ramadan and Eid')}; "
+            f"Ramadan and Eid move about 11 days earlier each year.\n\n"
             f"What you could do:\n\n"
             f"1. Keep fixed costs low while demand recovers, for example with smaller first premises or shared space.\n"
             f"2. {'Look for a spot in ' + area + ' with fewer direct competitors nearby' if lvl == 'high' else area + ' still has room for new entrants, so opening early helps'}.\n"
-            f"3. Open outside Ramadan and keep cash aside for the slow summer months.\n\n"
+            f"3. Time the opening away from the slow months and keep cash aside for them.\n\n"
             f"Indicative, based on public data. Not financial advice."
         )
         return text, cited
@@ -143,7 +146,8 @@ def _template(mode: str, facts: dict, profile: dict | None, lang: str) -> tuple[
             f"2. **Support the recovery in new registrations.** New registrations changed {ml}% in the first half of 2026. "
             "Extending the fee and fine waivers by 3 months and fast-tracking SME licences are two options. "
             "Track monthly registrations against scenario B.\n"
-            f"3. **Target the hardest-hit sector.** {weak} changed {wk}% over the same period. Sector outreach and "
+            f"3. **Target the hardest-hit sector.** Of the {f.get('sectors_compared', 'listed')} sectors with complete data "
+            f"for both half-years, {weak} fell most ({wk}%). Sector outreach and "
             "instalment plans could slow the fall. Record the response in the ledger so its effect is measured "
             "against comparable sectors.\n\n"
             "These are options for DED to weigh, each with costs. Licence data is a signal, not GDP."
@@ -207,11 +211,12 @@ def _template_investor_ar(f: dict, p: dict, c) -> str:
         f"{competition}"
         f"وتغيرت التسجيلات الجديدة في عجمان كلها بنسبة {LRE}{all_note}%{PDF} في الفترة نفسها.\n\n"
         "الخطر الرئيسي أن الاضطراب الإقليمي منذ مارس 2026 ما زال يكبح الطلب. "
-        "وعادةً ما تكون أشهر رمضان والعيد والصيف أبطأ في التسجيلات الجديدة.\n\n"
+        f"وبين 2023 و2025 كانت أبطأ الأشهر في التسجيلات الجديدة: {p.get('slowest_months_ar', 'أشهر رمضان والعيد')}، "
+        "ويتقدم رمضان والعيد نحو 11 يوماً كل عام.\n\n"
         "ما يمكنك فعله:\n\n"
         f"1. {first}.\n"
         f"2. {second}.\n"
-        "3. افتتح خارج رمضان، واحتفظ بسيولة لأشهر الصيف البطيئة.\n\n"
+        "3. اختر موعد الافتتاح بعيداً عن الأشهر البطيئة، واحتفظ بسيولة لها.\n\n"
         "استرشادي، مبني على بيانات عامة. ليس نصيحة مالية."
     )
 
@@ -232,7 +237,8 @@ def _template_gov_ar(f: dict, c) -> str:
         f"2. **دعم تعافي التسجيلات الجديدة.** تغيرت التسجيلات الجديدة بنسبة {LRE}{ml}%{PDF} في النصف الأول من 2026. "
         "من الخيارات تمديد الإعفاء من الرسوم والغرامات 3 أشهر وتسريع رخص المنشآت الصغيرة والمتوسطة. "
         "يُقاس بالتسجيلات الشهرية مقابل السيناريو ب.\n"
-        f"3. **استهداف القطاع الأكثر تضرراً.** تغيرت تسجيلات {weak} بنسبة {LRE}{wk}%{PDF} في الفترة نفسها. "
+        f"3. **استهداف القطاع الأكثر تضرراً.** من بين {f.get('sectors_compared', '')} قطاعات لها بيانات كاملة في نصفي العامين، "
+        f"كان التراجع الأكبر في {weak} ({LRE}{wk}%{PDF}). "
         "قد يبطئ التواصل مع القطاع وخطط التقسيط هذا التراجع. سجّل الاستجابة في سجل الاستجابة ليُقاس أثرها "
         "مقارنة بقطاعات مماثلة.\n\n"
         "هذه خيارات تقيّمها الدائرة، ولكل منها تكلفة. بيانات الرخص مؤشر وليست الناتج المحلي."
