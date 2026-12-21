@@ -142,7 +142,11 @@ def opportunities(lang):
     with c1:
         area = be.group_differences("area")
         at = area["table"]
-        overall = (at["H1 2026"].sum() / at["H1 2025"].sum() - 1) * 100
+        # The true Ajman-wide change, not the sum of the areas shown: areas with incomplete or suppressed
+        # half-years are left out of the chart, so summing them would give a different figure (-35% vs -28%).
+        overall = _all_change()
+        if overall is None:
+            overall = (at["H1 2026"].sum() / at["H1 2025"].sum() - 1) * 100
         if is_ar():
             where = "أين يصمد الطلب أكثر" if _shrinking(at) else "أين ينمو الطلب"
             title = f"{where} (عجمان إجمالاً {sig(f'{overall:+.0f}%')})"
