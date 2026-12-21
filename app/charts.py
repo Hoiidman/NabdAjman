@@ -16,7 +16,8 @@ PAGE_BG = "#FCFCFC"
 GREEN, RED = "#4A9D5C", "#EA4F49"            # AEGreen 500, AERed 500 (graphics)
 GREEN_TXT, RED_TXT = "#2F6B3B", "#B42318"    # darker text tones for AA contrast on white
 SERIES = [GOLD, BLACK, GREEN, GOLD_DARK, GREY, "#CBA344", "#4B4F58", "#3E8E6E"]
-SCEN_COL = {"A": RED, "B": GOLD, "C": GREEN, "custom": BLACK}
+BLUE = "#1F5C99"  # "your scenario": not black, so it is never mistaken for actual data
+SCEN_COL = {"A": RED, "B": GOLD, "C": GREEN, "custom": BLUE}
 SCEN_NAME = {"A": "A · slow recovery", "B": "B · central", "C": "C · fast recovery", "custom": "Your scenario"}
 SCEN_NAME_AR = {"A": "أ · تعافٍ بطيء", "B": "ب · المسار الأوسط", "C": "ج · تعافٍ سريع", "custom": "سيناريوك"}
 
@@ -132,6 +133,22 @@ def add_shock(fig: go.Figure, end: str = "2027-12", label: str | None = None) ->
                   line=dict(color=RED, width=1, dash="dot"))
     fig.add_annotation(x=x0, y=1, xref="x", yref="paper", text=label, showarrow=False, xanchor="right",
                        yanchor="top", xshift=-6, font=dict(size=11, color=RED))
+    return fig
+
+
+def add_unpublished(fig: go.Figure, last_actual: str) -> go.Figure:
+    """Shades the months after the last published month up to today: these are estimates, not data."""
+    import pandas as _pd
+    today = _pd.Timestamp.now().to_period("M")
+    first = _pd.Period(last_actual, "M") + 1
+    if first > today:
+        return fig
+    x0, x1 = dt([str(first)]).iloc[0] - _pd.Timedelta(days=15), dt([str(today)]).iloc[0] + _pd.Timedelta(days=15)
+    fig.add_shape(type="rect", xref="x", yref="paper", x0=x0, x1=x1, y0=0, y1=1,
+                  fillcolor="rgba(146,114,42,0.08)", line_width=0, layer="below")
+    fig.add_annotation(x=x0 + (x1 - x0) / 2, y=0.02, xref="x", yref="paper", showarrow=False, yanchor="bottom",
+                       text=tr("Estimated: not yet published", "تقدير: لم تُنشر بعد"),
+                       font=dict(size=11, color=GOLD_DARK))
     return fig
 
 

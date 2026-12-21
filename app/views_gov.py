@@ -34,7 +34,30 @@ def _plot(fig, key=None):
 
 
 # ------------------------------------------------------------------ Overview
+def _start_here():
+    """A short guide for first-time visitors, closed with one click and not shown again this session."""
+    if st.session_state.get("hide_start"):
+        return
+    with st.container(border=True, key="start_here"):
+        c1, c2 = st.columns([12, 1], vertical_alignment="top")
+        c1.markdown(tr(
+            "**Start here.** Nabd Ajman reads DED's licence data every month and flags what looks unusual.  \n"
+            "1. **Overview**: what changed, and the early warnings with what DED could do.  \n"
+            "2. **Outlook**: what may happen next, which sectors and areas differ, and possible causes.  \n"
+            "3. **Actions**: options for DED, whether past responses worked, and how the benefit is measured.  \n"
+            "4. **Data**: download the figures or connect them to DED systems.",
+            "**ابدأ من هنا.** يقرأ نبض عجمان بيانات رخص الدائرة كل شهر وينبّه إلى ما يبدو غير معتاد.  \n"
+            "1. **نظرة عامة**: ما الذي تغيّر، والإنذارات المبكرة مع ما يمكن للدائرة فعله.  \n"
+            "2. **التوقعات**: ما قد يحدث لاحقاً، وأي القطاعات والمناطق تختلف، والأسباب المحتملة.  \n"
+            "3. **الإجراءات**: خيارات الدائرة، وهل نجحت الاستجابات السابقة، وكيف تُقاس الفائدة.  \n"
+            "4. **البيانات**: تنزيل الأرقام أو ربطها بأنظمة الدائرة."))
+        if c2.button(":material/close:", key="close_start", help=tr("Hide this guide", "إخفاء هذا الدليل")):
+            st.session_state.hide_start = True
+            st.rerun()
+
+
 def overview(lang):
+    _start_here()
     _title("overview")
     k = be.get_kpis()
     cols = st.columns(5)
@@ -81,8 +104,8 @@ def overview(lang):
         ui.section(tr("Early warnings", "الإنذارات المبكرة"))
         for a in sorted(be.get_alerts(), key=lambda a: not a.get("new", False))[:5]:
             ui.alert_card(a)
-        st.caption(tr("Factors and suggested actions are in the Early warnings tab.",
-                      "العوامل والإجراءات المقترحة في تبويب الإنذارات المبكرة."))
+        st.caption(tr("Factors and suggested actions: Overview, then Early warnings.",
+                      "العوامل والإجراءات المقترحة: نظرة عامة، ثم الإنذارات المبكرة."))
 
 
 def _h1_change():
@@ -489,8 +512,8 @@ def responses(lang):
         _response_form("resp_form_page", gt, None)
     ui.section(tr("Recorded responses", "الاستجابات المسجلة"))
     if not items:
-        st.info(tr("No responses recorded yet. Record one here or from an alert on the Early warnings tab.",
-                   "لا توجد استجابات مسجلة بعد. سجّل واحدة هنا أو من إنذار في تبويب الإنذارات المبكرة."))
+        st.info(tr("No responses recorded yet. Record one here or from an alert under Overview, Early warnings.",
+                   "لا توجد استجابات مسجلة بعد. سجّل واحدة هنا أو من إنذار في نظرة عامة، الإنذارات المبكرة."))
     for r in items:
         _response_card(r)
     st.caption(tr("Stored with the audit trail. Totals only; no licence or company details.",
@@ -588,7 +611,7 @@ def outlook(lang):
             ys = pd.concat([pd.Series([full["value"].iloc[-1]]), ys])
         fig.add_trace(go.Scatter(
             x=xs, y=ys, name=ch.scen_name(s), mode="lines",
-            line=dict(color=ch.SCEN_COL[s], width=3.5 if s == "custom" else 2, dash="solid" if s == "custom" else "dash",
+            line=dict(color=ch.SCEN_COL[s], width=3 if s == "custom" else 2, dash="solid" if s == "custom" else "dash",
                       shape="spline", smoothing=0.5),
             hovertemplate="%{y:,.0f}"))
     ep = be.get_episodes()
@@ -604,11 +627,14 @@ def outlook(lang):
                                      hovertemplate="%{y:,.0f}"))
     if not full.empty and full["period"].max() >= ch.SHOCK_START:
         ch.add_shock(fig, end=full["period"].max())
+    ch.add_unpublished(fig, full_all["period"].max())
     ch.style(fig, tr("Three recovery paths, plus the one set by your sliders",
                      "ثلاثة مسارات للتعافي، إضافة إلى المسار الذي تحدده أشرطة التحكم"),
              tr(f"Monthly registrations, {month(w0)} to {month(w1)}",
-                f"التسجيلات الشهرية، من {month(w0)} إلى {month(w1)}"), 460)
+                f"التسجيلات الشهرية، من {month(w0)} إلى {month(w1)}"), 480)
     fig.update_yaxes(tickformat=",")
+    # seven legend entries wrap to two rows on narrower screens: keep them clear of the date labels
+    fig.update_layout(legend=dict(y=-0.16, yanchor="top"), margin=dict(b=90))
     _plot(fig)
 
     full, fc = full_all, fc_all  # the yearly totals below always use the full series
@@ -732,10 +758,10 @@ def actions(lang):
     items, summ = be.response_ledger()
     ui.section(tr("What has worked in Ajman so far", "ما الذي نجح في عجمان حتى الآن"))
     if summ.empty:
-        st.caption(tr("No DED response has been judged yet. Record responses from the Early warnings tab; their "
-                      "measured effects appear here and on the Did it work? tab.",
-                      "لم يُحكم على أي استجابة للدائرة بعد. سجّل الاستجابات من تبويب الإنذارات المبكرة، وستظهر آثارها "
-                      "المقاسة هنا وفي تبويب هل نجح الإجراء؟"))
+        st.caption(tr("No DED response has been judged yet. Record responses from Overview, Early warnings; their "
+                      "measured effects appear here and under Did it work?",
+                      "لم يُحكم على أي استجابة للدائرة بعد. سجّل الاستجابات من نظرة عامة، الإنذارات المبكرة، وستظهر آثارها "
+                      "المقاسة هنا وفي هل نجح الإجراء؟"))
     else:
         st.dataframe(pd.DataFrame({
             tr("Action", "الإجراء"): [_act(a) for a in summ["action"]],
@@ -935,6 +961,7 @@ def impact(lang):
 
 # ------------------------------------------------------------------ Export
 def export(lang):
+    st.caption(tr(f"{be.engine_summary()}.", f"{be.engine_summary()}."))
     _title("export")
     cat = be.get_catalog()
     names = dict(zip(cat["id"], cat["name_en"]))

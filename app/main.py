@@ -44,7 +44,9 @@ from labels import L  # noqa: E402
 ui.inject_css()
 be.ensure_data()  # first start on a fresh copy builds the data snapshot; no-op afterwards
 
-GOV_PAGES = ["overview", "alerts", "outlook", "actions", "responses", "sectors", "drivers", "impact", "export"]
+# Government pages sit in 4 tabs; a tab with several pages shows a small switch at its top.
+GOV_GROUPS = {"g_overview": ["overview", "alerts"], "g_outlook": ["outlook", "sectors", "drivers"],
+              "g_actions": ["actions", "responses", "impact"], "g_data": ["export"]}
 INV_PAGES = ["opportunities", "watchouts", "advisor"]
 
 # --- state: language and portal are toggled by buttons in the top bar (no sidebar) ---
@@ -149,7 +151,7 @@ if portal == "gov" and not st.session_state.get("gov_ok"):
                 st.rerun()
     st.stop()
 
-pages = GOV_PAGES if portal == "gov" else INV_PAGES
+groups = GOV_GROUPS if portal == "gov" else {p: [p] for p in INV_PAGES}
 
 # Pages as tabs across the top. Each page is a fragment: moving a slider or picking a filter reruns only
 # that page, not every tab. Engine reads are cached in backend.
@@ -157,13 +159,18 @@ views = views_gov if portal == "gov" else views_inv
 
 
 @st.fragment
-def _page(page: str):
+def _page(group: str):
+    subs = groups[group]
+    page = subs[0]
+    if len(subs) > 1:
+        page = st.segmented_control(t["p_" + group], subs, format_func=lambda p: t["p_" + p], default=subs[0],
+                                    key=f"sub_{group}", label_visibility="collapsed") or subs[0]
     views.render(page, lang)
 
 
-for tab, page in zip(st.tabs([t["p_" + k] for k in pages]), pages):
+for tab, group in zip(st.tabs([t["p_" + k] for k in groups]), groups):
     with tab:
-        _page(page)
+        _page(group)
 
-st.caption(f"{be.engine_summary()}. " + tr("Licence data is a signal, not GDP or FDI.",  # footer
-                                           "بيانات الرخص مؤشر، وليست الناتج المحلي ولا الاستثمار الأجنبي المباشر."))
+st.caption(tr("Licence data is a signal, not GDP or FDI.",  # footer
+              "بيانات الرخص مؤشر، وليست الناتج المحلي ولا الاستثمار الأجنبي المباشر."))

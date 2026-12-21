@@ -86,6 +86,8 @@ button[data-baseweb="tab"] p {{ font-size: 16px; line-height: 24px; font-weight:
 button[data-baseweb="tab"][aria-selected="true"] p {{ color: {BLACK}; font-weight: 700; }}
 div[data-baseweb="tab-highlight"] {{ background-color: {GOLD_DARK}; }}
 div[data-testid="stMetricValue"] {{ color: {BLACK}; }}
+/* narrow columns: shrink big figures instead of cutting them to "41,6…" */
+div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] > div {{ overflow: visible; text-overflow: clip; white-space: nowrap; font-size: clamp(22px, 2.6vw, 36px); }}
 /* ---- phones (Streamlit stacks every column below 640px) ---- */
 @media (max-width: 640px) {{
   .block-container {{ padding: 12px 16px 40px 16px; }}
@@ -189,7 +191,15 @@ def freshness_line(official: dict | None, catalog):
         main = month_label(str(last["new_reg_total"]), lang)
     except (KeyError, AttributeError):
         return
-    if official and official["up_to_date"]:
+    import pandas as _pd
+    lag = (_pd.Timestamp.now().to_period("M") - _pd.Period(str(last["new_reg_total"]), "M")).n - 1
+    if official and official["up_to_date"] and lag >= 2:  # matches the portal, but the portal itself is behind
+        colour = GOLD_DARK
+        text = (f"أحدث البيانات: {main}، أي متأخرة {lag} أشهر. لم تنشر بوابة عجمان للبيانات المفتوحة الأشهر التالية بعد، "
+                "لذا فهي تقديرات في الرسوم." if lang == "ar" else
+                f"Latest data: {main}, {lag} months behind. The official Ajman Open Data portal has not published the "
+                f"months since (checked {_ago(official['checked'])}), so charts show them as estimates.")
+    elif official and official["up_to_date"]:
         colour = GREEN_TXT
         text = (f"البيانات محدّثة: أرقام الدائرة تطابق آخر شهر منشور على بوابة عجمان للبيانات المفتوحة ({main})." if lang == "ar" else
                 f"Up to date: DED figures match the latest month published on the official Ajman Open Data "

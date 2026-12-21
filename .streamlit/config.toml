@@ -12,5 +12,8 @@ baseFontSize = 16
 headless = true
 runOnSave = true
 
+[client]
+toolbarMode = "viewer"
+
 [browser]
 gatherUsageStats = false
