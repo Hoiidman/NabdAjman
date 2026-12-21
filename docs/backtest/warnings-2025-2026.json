@@ -1,0 +1,1522 @@
+[
+ {
+  "seen":"2025-01",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"4 to 18",
+  "actual":"28",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-01",
+  "group_type":"total",
+  "group":"Ajman",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"399 to 673",
+  "actual":"686",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-02",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"4 to 18",
+  "actual":"23",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2025-03",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"11 to 27",
+  "actual":"7",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"58 to 254",
+  "actual":"354",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Ajman Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"1 to 23",
+  "actual":"39",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"licence_type",
+  "group":"Commercial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"124 to 214",
+  "actual":"230",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Rashideya 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"2 to 16",
+  "actual":"16",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"57 to 199",
+  "actual":"254",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"0 to 24",
+  "actual":"32",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Nakheel 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"5 to 21",
+  "actual":"21",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"total",
+  "group":"Ajman",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"196 to 470",
+  "actual":"597",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Jurf Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"0 to 16",
+  "actual":"22",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-04",
+  "group_type":"area",
+  "group":"Humaideya 1",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"low",
+  "expected":"-52.8% to +45.4% YoY",
+  "actual":"+85.7% YoY",
+  "msg":"Year-on-year change of +85.7% is outside the historical 5th–95th percentile range.",
+  "direction":"up",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2025-05",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"+8.7% to +238.0% YoY",
+  "actual":"-15.0% YoY",
+  "msg":"Year-on-year change of -15.0% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2025-06",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"13 to 29",
+  "actual":"13",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-06",
+  "group_type":"area",
+  "group":"Rawdha 3",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-44.9% to +136.8% YoY",
+  "actual":"-46.7% YoY",
+  "msg":"Year-on-year change of -46.7% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2025-06",
+  "group_type":"area",
+  "group":"Jurf Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"5 to 25",
+  "actual":"32",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2025-06",
+  "group_type":"area",
+  "group":"Humaideya 1",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"low",
+  "expected":"-52.2% to +65.0% YoY",
+  "actual":"+66.7% YoY",
+  "msg":"Year-on-year change of +66.7% is outside the historical 5th–95th percentile range.",
+  "direction":"up",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"area",
+  "group":"Jurf Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"40 to 80",
+  "actual":"15",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"area",
+  "group":"Nuaimeya 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"15 to 27",
+  "actual":"14",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"area",
+  "group":"Rashideya 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"3 to 25",
+  "actual":"25",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"7 to 35",
+  "actual":"40",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"21 to 37",
+  "actual":"14",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-07",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"204 to 404",
+  "actual":"409",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-08",
+  "group_type":"area",
+  "group":"Jurf Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-41.3% to +214.3% YoY",
+  "actual":"-52.4% YoY",
+  "msg":"Year-on-year change of -52.4% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-08",
+  "group_type":"area",
+  "group":"Rawdha 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"17 to 31",
+  "actual":"13",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Nuaimeya 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"19 to 31",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"19 to 47",
+  "actual":"17",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"163 to 331",
+  "actual":"340",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"214 to 414",
+  "actual":"419",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Rashideya 1",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-29.0% to +82.3% YoY",
+  "actual":"-33.3% YoY",
+  "msg":"Year-on-year change of -33.3% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"7 to 23",
+  "actual":"27",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Nakheel 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"5 to 21",
+  "actual":"27",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Rawdha 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"17 to 31",
+  "actual":"34",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2025-09",
+  "group_type":"area",
+  "group":"Jurf 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"12 to 34",
+  "actual":"43",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"area",
+  "group":"Ajman Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"38 to 64",
+  "actual":"10",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"area",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-11.3% to +65.3% YoY",
+  "actual":"-11.6% YoY",
+  "msg":"Year-on-year change of -11.6% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-20.0% to +233.0% YoY",
+  "actual":"-25.0% YoY",
+  "msg":"Year-on-year change of -25.0% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"20 to 36",
+  "actual":"15",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"area",
+  "group":"Ajman Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"20 to 46",
+  "actual":"10",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-01",
+  "group_type":"area",
+  "group":"Jurf 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"17 to 41",
+  "actual":"11",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-02",
+  "group_type":"area",
+  "group":"Rashideya 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"19 to 41",
+  "actual":"12",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2026-02",
+  "group_type":"area",
+  "group":"Ajman Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"26 to 60",
+  "actual":"18",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-02",
+  "group_type":"area",
+  "group":"Ajman Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"15 to 43",
+  "actual":"13",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-02",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"15 to 31",
+  "actual":"13",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-03",
+  "group_type":"area",
+  "group":"Rashideya 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"15 to 27",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-03",
+  "group_type":"area",
+  "group":"Rashideya 3",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-60.2% to +79.0% YoY",
+  "actual":"-68.8% YoY",
+  "msg":"Year-on-year change of -68.8% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2026-03",
+  "group_type":"area",
+  "group":"Ajman Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"27 to 63",
+  "actual":"20",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-03",
+  "group_type":"area",
+  "group":"Rawdha 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"10 to 26",
+  "actual":"5",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-03",
+  "group_type":"area",
+  "group":"Masfout 8",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"+36.4% to +583.2% YoY",
+  "actual":"-52.5% YoY",
+  "msg":"Year-on-year change of -52.5% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"Women Personal Care and Beauty",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"10 to 20",
+  "actual":"5",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Masfout 8",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-1.8% to +577.1% YoY",
+  "actual":"-61.7% YoY",
+  "msg":"Year-on-year change of -61.7% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"254 to 454",
+  "actual":"206",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"General Trading",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-48.6% to +157.5% YoY",
+  "actual":"-53.3% YoY",
+  "msg":"Year-on-year change of -53.3% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"false alarm"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"Buildings Cleaning Services",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"29 to 125",
+  "actual":"15",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"licence_type",
+  "group":"Commercial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"185 to 275",
+  "actual":"160",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Nakheel 2",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-20.0% to +81.8% YoY",
+  "actual":"-38.1% YoY",
+  "msg":"Year-on-year change of -38.1% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"All Kind Building Projects Contracting",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"9 to 27",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"can't score"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Rashideya 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"9 to 23",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Ajman Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"24 to 54",
+  "actual":"18",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"Cafeteria",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-28.5% to +59.7% YoY",
+  "actual":"-33.3% YoY",
+  "msg":"Year-on-year change of -33.3% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"activity",
+  "group":"Buildings Maintenance",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"+39.7% to +459.7% YoY",
+  "actual":"-40.7% YoY",
+  "msg":"Year-on-year change of -40.7% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"18 to 46",
+  "actual":"14",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"area",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"173 to 335",
+  "actual":"164",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-04",
+  "group_type":"total",
+  "group":"Ajman",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"458 to 736",
+  "actual":"382",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"held"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"activity",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"322 to 462",
+  "actual":"175",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Ajman Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"36 to 74",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Other",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"233 to 399",
+  "actual":"149",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"284 to 486",
+  "actual":"151",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"licence_type",
+  "group":"Commercial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"244 to 334",
+  "actual":"137",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Nakheel 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"19 to 35",
+  "actual":"10",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Rawdha 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"19 to 35",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"total",
+  "group":"Ajman",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"557 to 837",
+  "actual":"300",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"activity",
+  "group":"Buildings Cleaning Services",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-79.4% to +1048.0% YoY",
+  "actual":"-87.2% YoY",
+  "msg":"Year-on-year change of -87.2% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Nuaimeya 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"8 to 24",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Rashideya 3",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"12 to 36",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Humaideya 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"11 to 25",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Ajman Industrial 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"11 to 41",
+  "actual":"5",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"activity",
+  "group":"Cafeteria",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"14 to 24",
+  "actual":"12",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Masfout 8",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-55.7% to +571.1% YoY",
+  "actual":"-70.5% YoY",
+  "msg":"Year-on-year change of -70.5% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"licence_type",
+  "group":"Industrial",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"12 to 28",
+  "actual":"9",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Jurf Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"16 to 36",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Rawdha 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"14 to 28",
+  "actual":"9",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"activity",
+  "group":"Buildings Maintenance",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-1.0% to +456.0% YoY",
+  "actual":"-67.7% YoY",
+  "msg":"Year-on-year change of -67.7% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"activity",
+  "group":"Women Personal Care and Beauty",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"9 to 21",
+  "actual":"6",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-05",
+  "group_type":"area",
+  "group":"Rashideya 1",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"14 to 30",
+  "actual":"7",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"area",
+  "group":"Jurf Industrial 2",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"high",
+  "expected":"21 to 43",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"activity",
+  "group":"All Kind Building Projects Contracting",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"11 to 29",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"activity",
+  "group":"General Trading",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"0 to 16",
+  "actual":"21",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"up",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"licence_type",
+  "group":"Professional",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"183 to 391",
+  "actual":"166",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"activity",
+  "group":"Restaurant",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+   "unusual_change"
+  ],
+  "severity":"medium",
+  "expected":"14 to 36",
+  "actual":"8",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"area",
+  "group":"Masfout 3",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-48.3% to +226.1% YoY",
+  "actual":"-53.8% YoY",
+  "msg":"Year-on-year change of -53.8% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"total",
+  "group":"Ajman",
+  "indicator":"new_reg_total",
+  "rule":"off_forecast",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"392 to 682",
+  "actual":"391",
+  "msg":"Latest complete month is outside the seasonal-naive approximate 80% band.",
+  "direction":"down",
+  "verdict":"too early"
+ },
+ {
+  "seen":"2026-06",
+  "group_type":"activity",
+  "group":"Buildings Maintenance",
+  "indicator":"new_reg_total",
+  "rule":"unusual_change",
+  "also":[
+
+  ],
+  "severity":"medium",
+  "expected":"-50.2% to +452.3% YoY",
+  "actual":"-74.3% YoY",
+  "msg":"Year-on-year change of -74.3% is outside the historical 5th–95th percentile range.",
+  "direction":"down",
+  "verdict":"too early"
+ }
+]
